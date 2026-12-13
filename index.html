@@ -48,6 +48,57 @@
     text-align:center;font-size:clamp(17px,4.6vw,23px);font-weight:700;color:#3d3a63;
     margin:2px 0 14px;line-height:1.9;
   }
+  /* ساعة رقمية شيك في أعلى البرنامج — بهوية اللوجو البنفسجي */
+  .clock-card{
+    position:relative;overflow:hidden;display:flex;align-items:center;
+    justify-content:space-between;gap:12px;
+    background:linear-gradient(120deg,#1e0a45 0%,#4c1d95 52%,#7c3aed 82%,#a21caf 115%);
+    border:1px solid rgba(255,255,255,.28);border-radius:20px;
+    padding:12px 18px;margin-bottom:12px;color:#fff;
+    box-shadow:0 14px 34px rgba(76,29,149,.38),0 0 0 4px rgba(124,58,237,.10),
+      inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .clock-card::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(420px 120px at 85% -30%,rgba(245,158,11,.34),transparent 60%),
+      radial-gradient(380px 140px at 8% 125%,rgba(219,39,119,.30),transparent 62%);
+  }
+  .clock-card::after{
+    content:"";position:absolute;inset-inline:18px;top:0;height:1px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+  }
+  .clock-date{position:relative;z-index:1;line-height:1.35;min-width:0}
+  .clock-date .clock-label{
+    display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+    color:#fcd34d;letter-spacing:.2px;
+  }
+  .clock-date .clock-label::before{
+    content:"";width:7px;height:7px;border-radius:50%;background:#f59e0b;flex:0 0 auto;
+    box-shadow:0 0 0 3px rgba(245,158,11,.25),0 0 10px rgba(245,158,11,.9);
+    animation:clock-pulse 2s ease-in-out infinite;
+  }
+  @keyframes clock-pulse{50%{opacity:.45}}
+  .clock-date .clock-day{display:block;font-size:clamp(15px,4.2vw,18px);font-weight:800;white-space:nowrap}
+  .clock-date .clock-full{display:block;font-size:12.5px;color:#ddd6fe;white-space:nowrap}
+  .clock-time{
+    position:relative;z-index:1;direction:ltr;unicode-bidi:isolate;text-align:left;
+    display:flex;align-items:baseline;gap:8px;flex:0 0 auto;
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+  }
+  .clock-digits{
+    font-size:clamp(32px,9vw,46px);font-weight:800;line-height:1;letter-spacing:1.5px;
+    text-shadow:0 2px 18px rgba(167,139,250,.65),0 1px 0 rgba(0,0,0,.25);
+  }
+  .clock-digits .clock-sec{font-size:.52em;color:#fcd34d;letter-spacing:1px}
+  .clock-period{
+    font-size:14px;font-weight:800;color:#1c1005;background:linear-gradient(180deg,#fcd34d,#f59e0b);
+    border-radius:999px;padding:2px 10px;line-height:1.5;
+    box-shadow:0 4px 14px rgba(245,158,11,.45);
+  }
+  @media(max-width:380px){
+    .clock-card{padding:10px 13px;gap:8px}
+    .clock-date .clock-full{font-size:11.5px}
+  }
   header.app{
     display:flex;align-items:center;gap:12px;flex-wrap:wrap;
     padding:8px 2px 16px;
@@ -216,7 +267,7 @@
   @media print{
     body{background:#fff}
     body::before{display:none}
-    .wrap,#tx-modal,#install-banner,#install-help{display:none!important}
+    .wrap,#tx-modal,#install-banner,#install-help,#clock-card{display:none!important}
     #print-sheet{display:block;padding:24px;color:#000}
     #print-sheet h1{font-size:24px;margin:0 0 4px}
     #print-sheet table{font-size:14px}
@@ -225,6 +276,18 @@
 </head>
 <body>
 <div class="wrap">
+  <!-- ساعة رقمية حية في أعلى البرنامج: ظاهرة في الدخول وبعد الدخول -->
+  <div id="clock-card" class="clock-card" role="timer" aria-label="الساعة والتاريخ الحاليين">
+    <div class="clock-date">
+      <span class="clock-label">الوقت الآن</span>
+      <span id="clock-day" class="clock-day">—</span>
+      <span id="clock-full" class="clock-full">—</span>
+    </div>
+    <div class="clock-time" dir="ltr">
+      <span id="clock-digits" class="clock-digits">--:--<span class="clock-sec">:--</span></span>
+      <span id="clock-period" class="clock-period">م</span>
+    </div>
+  </div>
   <header class="app">
     <picture><source srcset="logo.webp" type="image/webp"><img class="logo-img" src="logo.png" width="1200" height="581" decoding="async" alt="لوجو 01 STORE"></picture>
     <div>
@@ -667,6 +730,57 @@ function promptInstall_(deferredPrompt) {
   });
 }
 // INSTALL_LOGIC_END
+
+// CLOCK_LOGIC_START — دوال نقية لتنسيق الساعة الرقمية (قابلة للاختبار).
+var CLOCK_WEEKDAYS_ = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+var CLOCK_MONTHS_ = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function clockPad2_(n) { return (n < 10 ? '0' : '') + n; }
+function formatClock_(date) {
+  var hours24 = date.getHours();
+  var hours12 = hours24 % 12;
+  if (hours12 === 0) hours12 = 12;
+  return {
+    digits: clockPad2_(hours12) + ':' + clockPad2_(date.getMinutes()),
+    seconds: clockPad2_(date.getSeconds()),
+    period: hours24 < 12 ? 'ص' : 'م',
+    day: CLOCK_WEEKDAYS_[date.getDay()],
+    full: date.getDate() + ' ' + CLOCK_MONTHS_[date.getMonth()] + ' ' + date.getFullYear()
+  };
+}
+// التأخير لحد بداية الثانية الجاية، عشان التحديث يبقى متزامن مع الساعة.
+function nextSecondDelay_(ms) {
+  var rest = ((Number(ms) % 1000) + 1000) % 1000;
+  return rest === 0 ? 1000 : 1000 - rest;
+}
+// CLOCK_LOGIC_END
+
+/* ساعة رقمية حية من فوق: تحديث نصي كل ثانية بس، من غير إعادة رسم الصفحة.
+   التاريخ بيتحسب مع كل تحديث، فمنتصف الليل بيقلب اليوم لوحده. */
+var clockLastText = '';
+function renderClock() {
+  var digitsEl = $('clock-digits');
+  if (!digitsEl) return;
+  var now = formatClock_(new Date());
+  var key = now.digits + ':' + now.seconds + now.period + now.day + now.full;
+  if (key === clockLastText) return;
+  clockLastText = key;
+  digitsEl.innerHTML = now.digits + '<span class="clock-sec">:' + now.seconds + '</span>';
+  $('clock-period').textContent = now.period;
+  $('clock-day').textContent = now.day;
+  $('clock-full').textContent = now.full;
+}
+function initClock() {
+  renderClock();
+  var tick = function () {
+    renderClock();
+    setTimeout(tick, nextSecondDelay_(Date.now()));
+  };
+  setTimeout(tick, nextSecondDelay_(Date.now()));
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) renderClock();
+  });
+}
 
 var deferredInstallPrompt = null;
 var installBannerReady = false;
@@ -1282,6 +1396,7 @@ function printSummary() {
 /* ===================== الأحداث ===================== */
 
 document.addEventListener('DOMContentLoaded', function () {
+  initClock();
   initInstallBanner();
   $('summary-month').value = currentMonth();
   $('summary-month').addEventListener('change', render);
