@@ -124,6 +124,12 @@
   .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;background:var(--brand-soft);color:var(--brand-dark);white-space:nowrap}
   .pill.out{background:var(--danger-soft);color:var(--danger)}
   .pill.neutral{background:#eef2f6;color:#344054}
+  .pill.viewer{background:#fff4e5;color:#b54708}
+  .user-badge{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+  .users-list{display:grid;gap:10px;margin-top:12px}
+  .user-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:13px;padding:12px;background:#fbfcfd}
+  .user-row .who{flex:1;min-width:150px}
+  .user-row .who strong{direction:ltr;unicode-bidi:embed}
   .filters{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
   @media(min-width:760px){.filters{grid-template-columns:1fr 1fr 1.4fr}}
   .login-box{max-width:430px;margin:7vh auto 0}
@@ -164,6 +170,7 @@
       <p>البضاعة والنقدي والفيزا والمبيعات والسحوبات — بالجنيه</p>
     </div>
     <div class="spacer"></div>
+    <div id="user-badge" class="user-badge hidden" aria-live="polite"></div>
     <button id="logout-btn" class="btn secondary small hidden" type="button">تسجيل خروج</button>
   </header>
   <p class="verse">(إِنَّ اللَّهَ هُوَ الرَّزَّاقُ ذُو الْقُوَّةِ الْمَتِينُ)</p>
@@ -178,6 +185,11 @@
     <h2>تسجيل الدخول</h2>
     <p class="muted small">البيانات محفوظة في شيت حسابات إكسسوار 01 STORE على إيميل hr01store.</p>
     <form id="login-form">
+      <label class="field"><span>اسم المستخدم</span>
+        <input id="login-username" type="text" autocomplete="username" value="admin" dir="ltr" style="text-align:left" required>
+        <span class="hint">الأدمن اسمه admin. مستخدم المشاهدة يدخل بالاسم اللي الأدمن عملهوله.</span>
+      </label>
+      <div style="height:10px"></div>
       <label class="field"><span>الباسورد</span>
         <input id="login-password" type="password" autocomplete="current-password" required>
       </label>
@@ -226,7 +238,7 @@
       <button class="btn" type="button" data-open-kind="opening">إدخال الرصيد الافتتاحي</button>
     </section>
 
-    <section class="card">
+    <section id="movement-card" class="card">
       <h2>حركة جديدة</h2>
       <div class="actions">
         <button class="action-btn" type="button" data-open-kind="sale">بيع<small>نقدي / فيزا / متقسم</small></button>
@@ -258,6 +270,40 @@
         <button id="open-change-password" class="btn secondary" type="button">تغيير الباسورد</button>
       </div>
       <p class="hint">ملف CSV بيفتح في Excel. على الموبايل: من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» عشان يبقى زي تطبيق.</p>
+    </section>
+
+    <section id="users-card" class="card hidden">
+      <h2>المستخدمين</h2>
+      <p class="muted small">اعمل يوزر مشاهدة فقط يشوف الأرصدة والتقارير وسجل الحركات ويطبع/يصدّر، من غير ما يسجّل أو يعدّل أو يحذف. هيغيّر باسورده المؤقت إجبارياً أول دخول.</p>
+      <form id="create-viewer-form">
+        <div class="grid two">
+          <label class="field"><span>اسم مستخدم المشاهدة</span>
+            <input id="viewer-username" type="text" autocomplete="off" dir="ltr" style="text-align:left" placeholder="viewer" required>
+            <span class="hint">3-32 حرف إنجليزي صغير أو رقم، وممكن . أو _ أو -.</span>
+          </label>
+          <label class="field"><span>باسورد مؤقت تكتبه بنفسك</span>
+            <input id="viewer-password" type="password" autocomplete="new-password" minlength="8" required>
+            <span class="hint">8 حروف/أرقام على الأقل، وادّيه لصاحبه بس.</span>
+          </label>
+        </div>
+        <div style="height:10px"></div>
+        <button id="create-viewer-submit" class="btn" type="submit">إضافة يوزر مشاهدة فقط</button>
+      </form>
+      <div id="users-list" class="users-list"></div>
+      <form id="reset-viewer-form" class="hidden" style="margin-top:14px">
+        <h3>إعادة تعيين باسورد <span id="reset-viewer-name" dir="ltr"></span></h3>
+        <input id="reset-viewer-username" type="hidden">
+        <div class="grid two">
+          <label class="field"><span>باسورد مؤقت جديد</span>
+            <input id="reset-viewer-password" type="password" autocomplete="new-password" minlength="8" required>
+            <span class="hint">هيتلغي دخوله الحالي، وهيغيّره إجبارياً أول دخول.</span>
+          </label>
+          <div class="row" style="align-items:end">
+            <button id="reset-viewer-submit" class="btn" type="submit">حفظ الباسورد المؤقت</button>
+            <button id="reset-viewer-cancel" class="btn secondary" type="button">إلغاء</button>
+          </div>
+        </div>
+      </form>
     </section>
 
     <section class="card">
@@ -402,8 +448,21 @@ function todayStr() {
 function currentMonth() { return todayStr().slice(0, 7); }
 function $(id) { return document.getElementById(id); }
 
+function readStoredUser() {
+  try {
+    var u = JSON.parse(localStorage.getItem('accounts01_user_v1') || 'null');
+    if (u && u.username) return u;
+  } catch (e) {}
+  // جلسة من قبل نظام المستخدمين كانت للأدمن بس.
+  return localStorage.getItem('accounts01_token')
+    ? { username: 'admin', role: 'admin' } : { username: '', role: '' };
+}
+var storedUser = readStoredUser();
 var state = {
   token: localStorage.getItem('accounts01_token') || '',
+  username: storedUser.username || '',
+  role: storedUser.role || '',
+  users: [],
   mustChange: false,
   transactions: [],
   saleMode: 'cash', // cash | visa | split
@@ -412,16 +471,67 @@ var state = {
 };
 
 var CACHE_KEY = 'accounts01_cache_v1';
+function isAdmin() { return state.role === 'admin'; }
+function roleLabel(role) { return role === 'admin' ? 'أدمن' : 'مشاهدة فقط'; }
+function storeSessionUser() {
+  try {
+    if (state.username) {
+      localStorage.setItem('accounts01_user_v1',
+        JSON.stringify({ username: state.username, role: state.role }));
+    } else {
+      localStorage.removeItem('accounts01_user_v1');
+    }
+  } catch (e) {}
+}
+function setSessionUser(user) {
+  if (!user) return;
+  var nextUsername = String(user.username || '').toLowerCase();
+  if (state.username && nextUsername && state.username !== nextUsername) clearCache();
+  state.username = nextUsername;
+  state.role = user.role || state.role;
+  storeSessionUser();
+  applyRoleUi();
+}
+function applyRoleUi() {
+  var badge = $('user-badge');
+  if (badge) {
+    badge.classList.toggle('hidden', !state.token || !state.username);
+    badge.innerHTML = state.username
+      ? '<strong dir="ltr">' + esc(state.username) + '</strong>' +
+        '<span class="pill ' + (isAdmin() ? '' : 'viewer') + '">' +
+        esc(roleLabel(state.role)) + '</span>'
+      : '';
+  }
+  var movement = $('movement-card');
+  if (movement) movement.classList.toggle('hidden', !isAdmin());
+  var usersCard = $('users-card');
+  if (usersCard) usersCard.classList.toggle('hidden', !isAdmin());
+  var opening = $('opening-empty');
+  if (opening && !isAdmin()) opening.classList.add('hidden');
+}
 
 // CACHE_LOGIC_START — دوال نقية لاختبار الكاش والتحديث المحلي.
-function makeCachePayload_(transactions, updatedAt) {
-  return { v: 1, updatedAt: Number(updatedAt) || Date.now(), transactions: transactions || [] };
+function makeCachePayload_(transactions, updatedAt, username, role) {
+  return {
+    v: 2, updatedAt: Number(updatedAt) || Date.now(),
+    username: String(username || '').toLowerCase(), role: role || '',
+    transactions: transactions || []
+  };
 }
-function parseCachePayload_(raw) {
+function parseCachePayload_(raw, username, role) {
   try {
     var data = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    if (!data || data.v !== 1 || !Array.isArray(data.transactions)) return null;
-    return { updatedAt: Number(data.updatedAt) || 0, transactions: data.transactions };
+    if (!data || !Array.isArray(data.transactions)) return null;
+    // كاش v1 من قبل نظام المستخدمين كان للأدمن بس.
+    var owner = data.v === 1 ? 'admin' : String(data.username || '').toLowerCase();
+    var ownerRole = data.v === 1 ? 'admin' : String(data.role || '');
+    if (data.v !== 1 && data.v !== 2) return null;
+    if (username && owner !== String(username).toLowerCase()) return null;
+    if (role && ownerRole && ownerRole !== role) return null;
+    return {
+      updatedAt: Number(data.updatedAt) || 0, transactions: data.transactions,
+      username: owner, role: ownerRole
+    };
   } catch (e) { return null; }
 }
 function upsertTransactionList_(list, tx) {
@@ -441,14 +551,14 @@ function removeTransactionFromList_(list, id) {
 // CACHE_LOGIC_END
 
 function readCache() {
-  try { return parseCachePayload_(localStorage.getItem(CACHE_KEY)); }
+  try { return parseCachePayload_(localStorage.getItem(CACHE_KEY), state.username, state.role); }
   catch (e) { return null; }
 }
 function saveCache() {
   state.cacheUpdatedAt = Date.now();
   try {
     localStorage.setItem(CACHE_KEY,
-      JSON.stringify(makeCachePayload_(state.transactions, state.cacheUpdatedAt)));
+      JSON.stringify(makeCachePayload_(state.transactions, state.cacheUpdatedAt, state.username, state.role)));
   } catch (e) { /* الكاش اختياري؛ الحفظ على السيرفر هو الأساس. */ }
 }
 function clearCache() {
@@ -530,6 +640,7 @@ function api(action, payload) {
 }
 
 function setView(view) {
+  applyRoleUi();
   $('login-view').classList.toggle('hidden', view !== 'login');
   $('change-password-view').classList.toggle('hidden', view !== 'change');
   $('app-view').classList.toggle('hidden', view !== 'app');
@@ -542,6 +653,8 @@ function loadData() {
   setSyncStatus((state.transactions.length && when ? 'آخر تحديث ' + when + ' • ' : '') +
     'بيحدّث البيانات...');
   state.loadingPromise = api('getData').then(function (data) {
+    if (data.user) setSessionUser(data.user);
+    if (Array.isArray(data.users)) { state.users = data.users; renderUsers(); }
     applyTransactions(data.transactions || []);
     saveCache();
     setSyncStatus('');
@@ -555,11 +668,16 @@ function loadData() {
 
 function handleAuthError(err) {
   var msg = String(err && err.message || err);
-  if (/الجلسة خلصت|لازم تسجّل دخول/.test(msg)) {
+  if (/الجلسة خلصت|لازم تسجّل دخول|الحساب ده موقوف/.test(msg)) {
     state.token = '';
+    state.username = '';
+    state.role = '';
+    state.users = [];
     state.transactions = [];
     clearCache();
+    storeSessionUser();
     localStorage.removeItem('accounts01_token');
+    applyRoleUi();
     setSyncStatus('');
     setView('login');
   }
@@ -613,7 +731,7 @@ function render() {
   $('bal-total').textContent = formatMoney_(balances.total);
 
   var hasOpening = state.transactions.some(function (t) { return t.kind === 'opening'; });
-  $('opening-empty').classList.toggle('hidden', hasOpening);
+  $('opening-empty').classList.toggle('hidden', hasOpening || !isAdmin());
 
   var month = $('summary-month').value || currentMonth();
   var s = summarize(state.transactions, month);
@@ -649,6 +767,34 @@ function render() {
   }).join(' &nbsp;•&nbsp; ');
 
   renderTransactions();
+  renderUsers();
+}
+
+function renderUsers() {
+  var box = $('users-list');
+  if (!box) return;
+  if (!isAdmin()) { box.innerHTML = ''; return; }
+  if (!state.users.length) {
+    box.innerHTML = '<p class="muted small">لسه مفيش مستخدمين ظاهرين. حدّث البيانات.</p>';
+    return;
+  }
+  box.innerHTML = state.users.map(function (u) {
+    var status = u.active === false ? 'موقوف' : 'نشط';
+    var must = u.mustChange ? ' • لازم يغيّر الباسورد المؤقت' : '';
+    var controls = '';
+    if (u.role === 'viewer') {
+      controls =
+        '<button class="btn secondary small" type="button" data-user-reset="' + esc(u.username) + '">ريست باسورد</button>' +
+        '<button class="btn secondary small" type="button" data-user-toggle="' + esc(u.username) +
+          '" data-active="' + (u.active === false ? '1' : '0') + '">' +
+          (u.active === false ? 'تفعيل' : 'إيقاف') + '</button>' +
+        '<button class="btn danger small" type="button" data-user-delete="' + esc(u.username) + '">حذف</button>';
+    }
+    return '<div class="user-row"><div class="who"><strong>' + esc(u.username) + '</strong> ' +
+      '<span class="pill ' + (u.role === 'admin' ? '' : 'viewer') + '">' +
+      esc(u.roleLabel || roleLabel(u.role)) + '</span>' +
+      '<div class="small muted">' + esc(status + must) + '</div></div>' + controls + '</div>';
+  }).join('');
 }
 
 function txDetail(tx) {
@@ -700,13 +846,15 @@ function renderTransactions() {
   });
 
   if (!list.length) {
-    $('tx-list').innerHTML = '<p class="muted">مفيش حركات مطابقة. سجّل أول حركة من فوق.</p>';
+    $('tx-list').innerHTML = '<p class="muted">مفيش حركات مطابقة.' +
+      (isAdmin() ? ' سجّل أول حركة من فوق.' : '') + '</p>';
     return;
   }
   var rows = list.map(function (tx) {
     var pillClass = tx.kind === 'withdrawal' ? 'pill out'
       : (tx.kind === 'opening' || tx.kind === 'collect' ? 'pill neutral' : 'pill');
-    var actions = tx.kind === 'opening'
+    var actions = !isAdmin() ? ''
+      : tx.kind === 'opening'
       ? '<button class="btn secondary small" type="button" data-edit="' + esc(tx.id) + '">تعديل الافتتاحي</button>'
       : '<button class="btn secondary small" type="button" data-edit="' + esc(tx.id) + '">تعديل</button> ' +
         '<button class="btn secondary small" type="button" data-delete="' + esc(tx.id) + '">حذف</button>';
@@ -738,6 +886,10 @@ function selectHtml(id, label, options, value) {
 var NUM_ATTRS = 'inputmode="decimal" step="0.01" min="0"';
 
 function openTxForm(kind, existing) {
+  if (!isAdmin()) {
+    showError('حساب المشاهدة فقط يقدر يشوف التقارير، لكن ما يقدرش يسجّل أو يعدّل.');
+    return;
+  }
   var tx = existing || {};
   $('tx-kind').value = kind;
   $('tx-id').value = tx.id || '';
@@ -1027,10 +1179,19 @@ document.addEventListener('DOMContentLoaded', function () {
     var btn = $('login-submit');
     btn.disabled = true;
     btn.textContent = 'جاري الدخول...';
-    api('login', { password: $('login-password').value }).then(function (data) {
+    var loginUsername = $('login-username').value.trim().toLowerCase() || 'admin';
+    api('login', { username: loginUsername, password: $('login-password').value }).then(function (data) {
+      var previousUsername = state.username;
       state.token = data.token;
       state.mustChange = !!data.mustChange;
       localStorage.setItem('accounts01_token', state.token);
+      if (previousUsername && previousUsername !== loginUsername) {
+        state.transactions = [];
+        clearCache();
+      }
+      setSessionUser(data.user || {
+        username: data.username || loginUsername, role: data.role || ''
+      });
       $('login-password').value = '';
       if (state.mustChange) {
         state.transactions = [];
@@ -1063,7 +1224,8 @@ document.addEventListener('DOMContentLoaded', function () {
     api('changePassword', {
       currentPassword: $('current-password').value,
       newPassword: $('new-password').value
-    }).then(function () {
+    }).then(function (data) {
+      if (data && data.user) setSessionUser(data.user);
       state.mustChange = false;
       $('current-password').value = '';
       $('new-password').value = '';
@@ -1087,9 +1249,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
   $('logout-btn').addEventListener('click', function () {
     var token = state.token;
+    var lastUsername = state.username;
     state.token = '';
+    state.username = '';
+    state.role = '';
+    state.users = [];
     state.transactions = [];
     clearCache();
+    storeSessionUser();
+    applyRoleUi();
+    if (lastUsername) $('login-username').value = lastUsername;
     setSyncStatus('');
     localStorage.removeItem('accounts01_token');
     setView('login');
@@ -1103,13 +1272,87 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
+  $('create-viewer-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!isAdmin()) return;
+    var btn = $('create-viewer-submit');
+    btn.disabled = true;
+    btn.textContent = 'جاري الإضافة...';
+    api('createViewer', {
+      username: $('viewer-username').value.trim().toLowerCase(),
+      password: $('viewer-password').value
+    }).then(function (data) {
+      state.users = data.users || state.users;
+      renderUsers();
+      $('viewer-username').value = '';
+      $('viewer-password').value = '';
+      showOk('اتعمل يوزر المشاهدة ✓ ادّيله اسم المستخدم والباسورد المؤقت، وهيغيّره أول دخول.');
+    }).catch(handleAuthError).finally(function () {
+      btn.disabled = false;
+      btn.textContent = 'إضافة يوزر مشاهدة فقط';
+    });
+  });
+
+  $('users-list').addEventListener('click', function (ev) {
+    if (!isAdmin()) return;
+    var reset = ev.target.getAttribute && ev.target.getAttribute('data-user-reset');
+    var toggle = ev.target.getAttribute && ev.target.getAttribute('data-user-toggle');
+    var del = ev.target.getAttribute && ev.target.getAttribute('data-user-delete');
+    if (reset) {
+      $('reset-viewer-username').value = reset;
+      $('reset-viewer-name').textContent = reset;
+      $('reset-viewer-password').value = '';
+      $('reset-viewer-form').classList.remove('hidden');
+      $('reset-viewer-password').focus();
+    }
+    if (toggle) {
+      var makeActive = ev.target.getAttribute('data-active') === '1';
+      api('setUserActive', { username: toggle, active: makeActive }).then(function (data) {
+        state.users = data.users || state.users;
+        renderUsers();
+        showOk(makeActive ? 'اتفعّل المستخدم ✓' : 'اتوقف المستخدم واتلغت جلساته ✓');
+      }).catch(handleAuthError);
+    }
+    if (del) {
+      if (!window.confirm('متأكد إنك عاوز تحذف يوزر المشاهدة «' + del + '»؟')) return;
+      api('deleteUser', { username: del }).then(function (data) {
+        state.users = data.users || state.users;
+        renderUsers();
+        showOk('اتحذف يوزر المشاهدة ✓');
+      }).catch(handleAuthError);
+    }
+  });
+
+  $('reset-viewer-cancel').addEventListener('click', function () {
+    $('reset-viewer-form').classList.add('hidden');
+    $('reset-viewer-password').value = '';
+  });
+  $('reset-viewer-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!isAdmin()) return;
+    var btn = $('reset-viewer-submit');
+    btn.disabled = true;
+    api('resetUserPassword', {
+      username: $('reset-viewer-username').value,
+      password: $('reset-viewer-password').value
+    }).then(function (data) {
+      state.users = data.users || state.users;
+      renderUsers();
+      $('reset-viewer-form').classList.add('hidden');
+      $('reset-viewer-password').value = '';
+      showOk('اتعمل باسورد مؤقت جديد ✓ هيغيّره إجبارياً أول دخول.');
+    }).catch(handleAuthError).finally(function () { btn.disabled = false; });
+  });
+
   $('export-btn').addEventListener('click', exportCsv);
   $('print-btn').addEventListener('click', printSummary);
   $('refresh-btn').addEventListener('click', function () {
     loadData().then(function () { showOk('اتحدّثت البيانات ✓'); }).catch(handleAuthError);
   });
 
-  // البداية: لو فيه جلسة وكاش، اعرض آخر بيانات فوراً وحدّث في الخلفية.
+  if (state.username) $('login-username').value = state.username;
+  applyRoleUi();
+  // البداية: لو فيه جلسة وكاش لنفس المستخدم، اعرض آخر بيانات فوراً وحدّث في الخلفية.
   if (state.token) {
     setView('app');
     var hadCache = showCachedData();
@@ -1123,7 +1366,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $('change-password-note').classList.remove('hidden');
         setView('change');
         showError('');
-      } else if (hadCache && !/الجلسة خلصت|لازم تسجّل دخول/.test(err.message)) {
+      } else if (hadCache && !/الجلسة خلصت|لازم تسجّل دخول|الحساب ده موقوف/.test(err.message)) {
         var when = formatCacheTime(state.cacheUpdatedAt);
         showError('مش عارف أحدّث البيانات دلوقتي. دي آخر بيانات محفوظة' +
           (when ? ' من ' + when : '') + '.');
@@ -1132,7 +1375,11 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   } else {
+    state.username = '';
+    state.role = '';
+    storeSessionUser();
     clearCache();
+    applyRoleUi();
     setView('login');
   }
 
