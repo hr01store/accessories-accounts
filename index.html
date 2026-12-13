@@ -21,6 +21,14 @@
     --danger:#b42318; --danger-soft:#fef3f2; --warn:#b54708; --warn-soft:#fffaeb;
     --radius:16px; --shadow:0 1px 3px rgba(16,24,40,.08);
   }
+  /* لغة ألوان ثابتة لكل حركة — نفس اللون في الزرار والسجل والفورم والملخص */
+  .kind-sale{--kind-bg:#e7f6ec;--kind-border:#8fd0a8;--kind-accent:#16a34a;--kind-title:#14532d;--kind-small:#3f6b4f}
+  .kind-external_profit{--kind-bg:#fff3d1;--kind-border:#f0c24b;--kind-accent:#d97706;--kind-title:#7c4a03;--kind-small:#8a6a2f}
+  .kind-collect{--kind-bg:#e5efff;--kind-border:#93b8f5;--kind-accent:#2563eb;--kind-title:#1e3a8a;--kind-small:#47649e}
+  .kind-stock_in{--kind-bg:#f0e8ff;--kind-border:#c4a7f5;--kind-accent:#7c3aed;--kind-title:#4c1d95;--kind-small:#6b549e}
+  .kind-withdrawal{--kind-bg:#ffe7ee;--kind-border:#f3a3ba;--kind-accent:#e11d48;--kind-title:#881337;--kind-small:#9c4a63}
+  .kind-deposit{--kind-bg:#dcf5f7;--kind-border:#7cccd6;--kind-accent:#0891b2;--kind-title:#164e63;--kind-small:#3d7285}
+  .kind-opening{--kind-bg:#e9edf5;--kind-border:#a8b6cf;--kind-accent:#64748b;--kind-title:#334155;--kind-small:#5b6b82}
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{
@@ -69,10 +77,13 @@
   .balances{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
   @media(min-width:760px){.balances{grid-template-columns:repeat(4,1fr)}}
   .balance{
-    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    box-shadow:var(--shadow);padding:14px;min-width:0;
+    background:rgba(255,255,255,.94);border:1px solid var(--line);border-top:5px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;min-width:0;
   }
-  .balance.total{background:var(--brand);border-color:var(--brand);color:#fff}
+  .balance.inventory{border-top-color:#7c3aed;background:#faf7ff}
+  .balance.cash{border-top-color:#16a34a;background:#f4fbf6}
+  .balance.visa{border-top-color:#2563eb;background:#f4f8ff}
+  .balance.total{background:linear-gradient(135deg,#0f766e,#16a34a);border-color:#0f766e;color:#fff}
   .balance .label{color:var(--muted);font-size:13px}
   .balance.total .label{color:#d7f0eb}
   .balance .value{font-size:clamp(20px,5.4vw,28px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -81,11 +92,24 @@
   .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
   @media(min-width:760px){.actions{grid-template-columns:repeat(3,1fr)}}
   .action-btn{
-    border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px 10px;
-    font-weight:700;text-align:center;box-shadow:var(--shadow);
+    position:relative;overflow:hidden;border:1.5px solid var(--kind-border,var(--line));
+    background:var(--kind-bg,#fff);color:var(--kind-title,var(--text));
+    border-radius:14px;padding:16px 12px 14px;font-size:17px;font-weight:800;
+    text-align:center;box-shadow:var(--shadow);
   }
+  .action-btn::before{
+    content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:7px;
+    background:var(--kind-accent,var(--brand));
+  }
+  .action-btn::after{
+    content:"";position:absolute;top:10px;inset-inline-end:10px;width:10px;height:10px;
+    border-radius:50%;background:var(--kind-accent,var(--brand));
+    box-shadow:0 0 0 3px rgba(255,255,255,.65);
+  }
+  .action-btn:hover{filter:brightness(.985)}
   .action-btn:active{transform:scale(.99)}
-  .action-btn small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+  .action-btn:focus-visible{outline:3px solid var(--kind-accent,var(--brand));outline-offset:2px}
+  .action-btn small{display:block;color:var(--kind-small,var(--muted));font-weight:600;font-size:12.5px;margin-top:3px;line-height:1.45}
   .btn{
     border:0;border-radius:12px;padding:11px 16px;font-weight:700;
     background:var(--brand);color:#fff;
@@ -114,16 +138,24 @@
   .ok{background:var(--brand-soft);color:var(--brand-dark);border:1px solid #bfe3dc;border-radius:12px;padding:11px 13px;margin:10px 0}
   .summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
   @media(min-width:760px){.summary-grid{grid-template-columns:repeat(4,1fr)}}
-  .summary-item{background:#fbfcfd;border:1px solid var(--line);border-radius:13px;padding:12px}
-  .summary-item .label{font-size:13px;color:var(--muted)}
-  .summary-item .value{font-weight:800;font-size:19px}
+  .summary-item{
+    background:var(--kind-bg,#fbfcfd);border:1px solid var(--kind-border,var(--line));
+    border-top:4px solid var(--kind-accent,var(--line));border-radius:13px;padding:12px;
+  }
+  .summary-item .label{font-size:13px;color:var(--kind-small,var(--muted));font-weight:600}
+  .summary-item .value{font-weight:800;font-size:19px;color:var(--kind-title,var(--text))}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
   th{color:var(--muted);font-weight:700;background:#fbfcfd}
   .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;background:var(--brand-soft);color:var(--brand-dark);white-space:nowrap}
-  .pill.out{background:var(--danger-soft);color:var(--danger)}
-  .pill.neutral{background:#eef2f6;color:#344054}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;
+    font-size:12px;font-weight:800;background:var(--kind-bg,var(--brand-soft));
+    color:var(--kind-title,var(--brand-dark));border:1px solid var(--kind-border,transparent);
+    white-space:nowrap;
+  }
+  .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--kind-accent,var(--brand));flex:0 0 auto}
+  .pill.viewer::before,.pill:not([class*="kind-"])::before{display:none}
   .pill.viewer{background:#fff4e5;color:#b54708}
   .user-badge{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
   .users-list{display:grid;gap:10px;margin-top:12px}
@@ -145,10 +177,18 @@
   @media(min-width:640px){.modal{border-radius:20px}}
   .modal-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .modal-head h2{margin:0;flex:1}
+  #tx-modal .modal{border-top:7px solid var(--kind-accent,var(--brand))}
+  #tx-modal .modal-head h2{color:var(--kind-title,var(--text))}
+  #tx-modal .modal-head h2::before{
+    content:"";display:inline-block;width:12px;height:12px;border-radius:50%;
+    background:var(--kind-accent,var(--brand));margin-inline-end:8px;vertical-align:baseline;
+  }
+  #tx-submit{background:var(--kind-accent,var(--brand))}
+  #tx-submit:hover{filter:brightness(.94)}
   .icon-btn{border:1px solid var(--line);background:#fff;border-radius:10px;width:38px;height:38px;font-size:18px}
   .segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .segmented button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 6px;font-weight:700}
-  .segmented button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .segmented button.active{background:var(--kind-accent,var(--brand));color:#fff;border-color:var(--kind-accent,var(--brand))}
   footer{color:var(--muted);font-size:13px;text-align:center;padding-top:8px}
 
   /* بانر تثبيت التطبيق — ثابت تحت على الموبايل */
@@ -248,9 +288,9 @@
   <!-- البرنامج -->
   <main id="app-view" class="hidden">
     <section class="balances" aria-label="الأرصدة الحالية">
-      <div class="balance"><div class="label">قيمة البضاعة الحالية</div><div class="value" id="bal-inventory">0</div><div class="unit">جنيه — رأس مال البضاعة</div></div>
-      <div class="balance"><div class="label">النقدي الموجود</div><div class="value" id="bal-cash">0</div><div class="unit">جنيه</div></div>
-      <div class="balance"><div class="label">فيزا لسه ما اتحصلتش</div><div class="value" id="bal-visa">0</div><div class="unit">جنيه</div></div>
+      <div class="balance inventory"><div class="label">قيمة البضاعة الحالية</div><div class="value" id="bal-inventory">0</div><div class="unit">جنيه — رأس مال البضاعة</div></div>
+      <div class="balance cash"><div class="label">النقدي الموجود</div><div class="value" id="bal-cash">0</div><div class="unit">جنيه</div></div>
+      <div class="balance visa"><div class="label">فيزا لسه ما اتحصلتش</div><div class="value" id="bal-visa">0</div><div class="unit">جنيه</div></div>
       <div class="balance total"><div class="label">الإجمالي</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + فيزا</div></div>
     </section>
 
@@ -263,13 +303,13 @@
     <section id="movement-card" class="card">
       <h2>حركة جديدة</h2>
       <div class="actions">
-        <button class="action-btn" type="button" data-open-kind="sale">بيع<small>نقدي / فيزا / متقسم</small></button>
-        <button class="action-btn" type="button" data-open-kind="external_profit">ربح بضاعة خارجية<small>الربح بس — مش من رأس مال المحل</small></button>
-        <button class="action-btn" type="button" data-open-kind="collect">تحصيل فيزا<small>تحويل الفيزا لنقدي</small></button>
-        <button class="action-btn" type="button" data-open-kind="stock_in">إضافة بضاعة<small>آجل أو مدفوعة</small></button>
-        <button class="action-btn" type="button" data-open-kind="withdrawal">إخراج فلوس<small>سداد / سلفة / تسليمات</small></button>
-        <button class="action-btn" type="button" data-open-kind="deposit">إضافة فلوس من برّه<small>رأس مال نقدي</small></button>
-        <button class="action-btn" type="button" data-open-kind="opening">الرصيد الافتتاحي<small>تعديل بداية الحساب</small></button>
+        <button class="action-btn kind-sale" type="button" data-open-kind="sale">بيع<small>نقدي / فيزا / متقسم</small></button>
+        <button class="action-btn kind-external_profit" type="button" data-open-kind="external_profit">ربح بضاعة خارجية<small>الربح بس — مش من رأس مال المحل</small></button>
+        <button class="action-btn kind-collect" type="button" data-open-kind="collect">تحصيل فيزا<small>تحويل الفيزا لنقدي</small></button>
+        <button class="action-btn kind-stock_in" type="button" data-open-kind="stock_in">إضافة بضاعة<small>آجل أو مدفوعة</small></button>
+        <button class="action-btn kind-withdrawal" type="button" data-open-kind="withdrawal">إخراج فلوس<small>سداد / سلفة / تسليمات</small></button>
+        <button class="action-btn kind-deposit" type="button" data-open-kind="deposit">إضافة فلوس من برّه<small>رأس مال نقدي</small></button>
+        <button class="action-btn kind-opening" type="button" data-open-kind="opening">الرصيد الافتتاحي<small>تعديل بداية الحساب</small></button>
       </div>
     </section>
 
@@ -891,29 +931,30 @@ function render() {
     .filter(function (t) { return t.kind === 'external_profit' && t.date === todayStr(); })
     .reduce(function (sum, t) { return sum + (Number(t.amount) || 0); }, 0);
   var items = [
-    ['مبيعات النهاردة', todaySales],
-    ['ربح بضاعة خارجية النهاردة', todayExternalProfit],
-    ['مبيعات الشهر', s.salesTotal],
-    ['منها نقدي', s.salesCash],
-    ['منها فيزا', s.salesVisa],
-    ['ربح مبيعات المحل (من التكلفة المدخلة)', s.profit],
-    ['ربح بضاعة خارجية الشهر', s.externalProfit],
-    ['ربح خارجي نقدي', s.externalProfitCash],
-    ['ربح خارجي فيزا', s.externalProfitVisa],
-    ['إجمالي الربح (محل + خارجي)', s.totalProfit],
-    ['تحصيلات فيزا الشهر', s.collected],
-    ['عمولات تحصيل', s.collectFees],
-    ['بضاعة جديدة الشهر', s.stockIn],
-    ['فلوس من برّه الشهر', s.deposits],
-    ['إخراج فلوس الشهر', s.withdrawalsTotal]
+    ['مبيعات النهاردة', todaySales, 'sale'],
+    ['ربح بضاعة خارجية النهاردة', todayExternalProfit, 'external_profit'],
+    ['مبيعات الشهر', s.salesTotal, 'sale'],
+    ['منها نقدي', s.salesCash, 'sale'],
+    ['منها فيزا', s.salesVisa, 'collect'],
+    ['ربح مبيعات المحل (من التكلفة المدخلة)', s.profit, 'sale'],
+    ['ربح بضاعة خارجية الشهر', s.externalProfit, 'external_profit'],
+    ['ربح خارجي نقدي', s.externalProfitCash, 'external_profit'],
+    ['ربح خارجي فيزا', s.externalProfitVisa, 'external_profit'],
+    ['إجمالي الربح (محل + خارجي)', s.totalProfit, 'external_profit'],
+    ['تحصيلات فيزا الشهر', s.collected, 'collect'],
+    ['عمولات تحصيل', s.collectFees, 'withdrawal'],
+    ['بضاعة جديدة الشهر', s.stockIn, 'stock_in'],
+    ['فلوس من برّه الشهر', s.deposits, 'deposit'],
+    ['إخراج فلوس الشهر', s.withdrawalsTotal, 'withdrawal']
   ];
   $('summary-grid').innerHTML = items.map(function (it) {
-    return '<div class="summary-item"><div class="label">' + esc(it[0]) +
+    return '<div class="summary-item kind-' + it[2] + '"><div class="label">' + esc(it[0]) +
       '</div><div class="value">' + formatMoney_(it[1]) + '</div><div class="small muted">جنيه</div></div>';
   }).join('');
   $('withdrawal-summary').innerHTML = WITHDRAWAL_CATEGORIES.map(function (c) {
-    return esc(c) + ': <strong>' + money(s.withdrawalsByCategory[c] || 0) + '</strong>';
-  }).join(' &nbsp;•&nbsp; ');
+    return '<span class="pill kind-withdrawal">' + esc(c) + ': ' +
+      money(s.withdrawalsByCategory[c] || 0) + '</span>';
+  }).join(' ');
 
   renderTransactions();
   renderUsers();
@@ -1000,8 +1041,7 @@ function renderTransactions() {
     return;
   }
   var rows = list.map(function (tx) {
-    var pillClass = tx.kind === 'withdrawal' ? 'pill out'
-      : (tx.kind === 'opening' || tx.kind === 'collect' ? 'pill neutral' : 'pill');
+    var pillClass = 'pill kind-' + tx.kind;
     var actions = !isAdmin() ? ''
       : tx.kind === 'opening'
       ? '<button class="btn secondary small" type="button" data-edit="' + esc(tx.id) + '">تعديل الافتتاحي</button>'
@@ -1040,6 +1080,10 @@ function openTxForm(kind, existing) {
     return;
   }
   var tx = existing || {};
+  var modalBox = document.querySelector('#tx-modal .modal');
+  if (modalBox) {
+    modalBox.className = 'modal kind-' + kind;
+  }
   $('tx-kind').value = kind;
   $('tx-id').value = tx.id || '';
   $('tx-title').textContent = (existing ? 'تعديل ' : '') + (KIND_LABELS[kind] || kind);
