@@ -1,1 +1,43 @@
-{"background_color":"#2e1065","description":"برنامج حسابات إكسسوار 01 STORE: البضاعة والنقدي والفيزا والمبيعات والسحوبات وربح البضاعة الخارجية.","dir":"rtl","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"icon-512.png","type":"image/png"}],"lang":"ar","name":"حسابات إكسسوار 01 STORE","scope":".","short_name":"حسابات 01 STORE","start_url":".","theme_color":"#4c1d95"}
+{
+  "id": "./",
+  "name": "حسابات إكسسوار 01 STORE",
+  "short_name": "حسابات 01 STORE",
+  "description": "برنامج حسابات إكسسوار 01 STORE: البضاعة والنقدي والفيزا والمبيعات والسحوبات وربح البضاعة الخارجية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2e1065",
+  "theme_color": "#4c1d95",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

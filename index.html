@@ -150,11 +150,33 @@
   .segmented button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 6px;font-weight:700}
   .segmented button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
   footer{color:var(--muted);font-size:13px;text-align:center;padding-top:8px}
+
+  /* بانر تثبيت التطبيق — ثابت تحت على الموبايل */
+  body.install-banner-visible{padding-bottom:104px}
+  .install-banner{
+    position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+    z-index:40;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;
+    background:#2e1065;color:#fff;border:1px solid rgba(255,255,255,.22);
+    border-radius:18px;padding:10px 12px;box-shadow:0 12px 32px rgba(46,16,101,.38);
+  }
+  .install-banner img{width:46px;height:46px;border-radius:12px;flex:0 0 auto}
+  .install-banner .install-text{flex:1;min-width:0;line-height:1.35}
+  .install-banner .install-text strong{display:block;font-size:15px}
+  .install-banner .install-text small{color:#ddd6fe;font-size:12px}
+  .install-banner .install-action{
+    border:0;border-radius:12px;padding:11px 14px;font-weight:800;white-space:nowrap;
+    background:#f59e0b;color:#1c1005;
+  }
+  .install-banner .install-close{
+    border:0;background:transparent;color:#ddd6fe;font-size:20px;line-height:1;
+    padding:6px 4px;flex:0 0 auto;
+  }
+  @media(min-width:821px){.install-banner{display:none!important}}
   #print-sheet{display:none}
   @media print{
     body{background:#fff}
     body::before{display:none}
-    .wrap,#tx-modal{display:none!important}
+    .wrap,#tx-modal,#install-banner,#install-help{display:none!important}
     #print-sheet{display:block;padding:24px;color:#000}
     #print-sheet h1{font-size:24px;margin:0 0 4px}
     #print-sheet table{font-size:14px}
@@ -329,6 +351,29 @@
   </main>
 
   <footer>حسابات إكسسوار 01 STORE</footer>
+</div>
+
+<!-- بانر تثبيت التطبيق على الموبايل -->
+<aside id="install-banner" class="install-banner hidden" aria-label="تثبيت التطبيق">
+  <img src="icon-192.png" width="192" height="192" alt="">
+  <div class="install-text">
+    <strong>📲 ثبّت التطبيق على الموبايل</strong>
+    <small>يفتح من الشاشة الرئيسية زي أي تطبيق</small>
+  </div>
+  <button id="install-btn" class="install-action" type="button">ثبّت التطبيق</button>
+  <button id="install-close" class="install-close" type="button" aria-label="إغلاق بانر التثبيت">×</button>
+</aside>
+
+<div id="install-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="install-help-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="install-help-title">تثبيت التطبيق على الموبايل</h2>
+      <button id="install-help-close" class="icon-btn" type="button" aria-label="قفل">×</button>
+    </div>
+    <p id="install-help-text" style="margin:0"></p>
+    <div style="height:14px"></div>
+    <button id="install-help-ok" class="btn" type="button" style="width:100%">تمام</button>
+  </div>
 </div>
 
 <!-- نافذة حركة -->
@@ -549,6 +594,110 @@ function removeTransactionFromList_(list, id) {
   return (list || []).filter(function (t) { return t.id !== id; });
 }
 // CACHE_LOGIC_END
+
+// INSTALL_LOGIC_START — دوال نقية لاختبار منطق بانر تثبيت التطبيق.
+var INSTALL_DISMISS_MS = 14 * 24 * 60 * 60 * 1000; // الإغلاق يتنسي بعد أسبوعين.
+function isStandaloneDisplay_(matchMediaStandalone, navigatorStandalone) {
+  return !!(matchMediaStandalone || navigatorStandalone);
+}
+function shouldShowInstallBanner_(opts) {
+  opts = opts || {};
+  if (opts.standalone || opts.installed) return false;
+  var dismissedAt = Number(opts.dismissedAt) || 0;
+  var now = Number(opts.now) || 0;
+  if (dismissedAt && now && now - dismissedAt < INSTALL_DISMISS_MS) return false;
+  return true;
+}
+function installHelpKind_(userAgent, platform, maxTouchPoints) {
+  var ua = String(userAgent || '');
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+  // آيباد حديث بيعرّف نفسه Mac لكنه بلمس.
+  if (String(platform || '') === 'MacIntel' && Number(maxTouchPoints) > 1) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return 'other';
+}
+function promptInstall_(deferredPrompt) {
+  if (!deferredPrompt || typeof deferredPrompt.prompt !== 'function') {
+    return Promise.resolve('unavailable');
+  }
+  return Promise.resolve(deferredPrompt.prompt()).then(function () {
+    return deferredPrompt.userChoice;
+  }).then(function (choice) {
+    return (choice && choice.outcome) || 'dismissed';
+  });
+}
+// INSTALL_LOGIC_END
+
+var deferredInstallPrompt = null;
+var installBannerReady = false;
+function isStandaloneApp() {
+  var mq = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  return isStandaloneDisplay_(mq, window.navigator.standalone === true);
+}
+function installDismissedAt() {
+  try { return Number(localStorage.getItem('accounts01_install_dismissed_at')) || 0; }
+  catch (e) { return 0; }
+}
+function hideInstallBanner() {
+  var banner = $('install-banner');
+  if (banner) banner.classList.add('hidden');
+  document.body.classList.remove('install-banner-visible');
+}
+function updateInstallBanner() {
+  if (!installBannerReady) return;
+  var show = shouldShowInstallBanner_({
+    standalone: isStandaloneApp(),
+    dismissedAt: installDismissedAt(),
+    now: Date.now()
+  });
+  var banner = $('install-banner');
+  if (!banner) return;
+  banner.classList.toggle('hidden', !show);
+  document.body.classList.toggle('install-banner-visible', show);
+}
+function showInstallHelp() {
+  var kind = installHelpKind_(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+  var text = kind === 'ios'
+    ? 'من سفاري: دوس زرار المشاركة اللي تحت (المربع اللي طالع منه سهم)، وبعدين اختار «إضافة إلى الشاشة الرئيسية»، وبعدين «إضافة». هيظهر البرنامج على شاشتك بأيقونة 01 STORE.'
+    : kind === 'android'
+      ? 'من كروم: دوس قائمة ⋮ اللي فوق، وبعدين اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وأكّد التثبيت. هيظهر البرنامج على شاشتك بأيقونة 01 STORE.'
+      : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وأكّد التثبيت. هيظهر البرنامج على شاشتك بأيقونة 01 STORE.';
+  $('install-help-text').textContent = text;
+  $('install-help').classList.remove('hidden');
+}
+function initInstallBanner() {
+  installBannerReady = true;
+  updateInstallBanner();
+  $('install-close').addEventListener('click', function () {
+    try { localStorage.setItem('accounts01_install_dismissed_at', String(Date.now())); } catch (e) {}
+    hideInstallBanner();
+  });
+  $('install-btn').addEventListener('click', function () {
+    if (!deferredInstallPrompt) { showInstallHelp(); return; }
+    var promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    promptInstall_(promptEvent).then(function (outcome) {
+      if (outcome === 'accepted') hideInstallBanner();
+      else updateInstallBanner();
+    }).catch(function () { showInstallHelp(); });
+  });
+  var closeHelp = function () { $('install-help').classList.add('hidden'); };
+  $('install-help-close').addEventListener('click', closeHelp);
+  $('install-help-ok').addEventListener('click', closeHelp);
+  $('install-help').addEventListener('click', function (ev) {
+    if (ev.target === $('install-help')) closeHelp();
+  });
+}
+// نسمع بدري على طول عشان ما يفوتنا حدث التثبيت قبل ما الصفحة تكمل.
+window.addEventListener('beforeinstallprompt', function (ev) {
+  ev.preventDefault();
+  deferredInstallPrompt = ev;
+  updateInstallBanner();
+});
+window.addEventListener('appinstalled', function () {
+  deferredInstallPrompt = null;
+  hideInstallBanner();
+});
 
 function readCache() {
   try { return parseCachePayload_(localStorage.getItem(CACHE_KEY), state.username, state.role); }
@@ -1089,6 +1238,7 @@ function printSummary() {
 /* ===================== الأحداث ===================== */
 
 document.addEventListener('DOMContentLoaded', function () {
+  initInstallBanner();
   $('summary-month').value = currentMonth();
   $('summary-month').addEventListener('change', render);
   ['filter-kind', 'filter-month'].forEach(function (id) {
@@ -1383,13 +1533,10 @@ document.addEventListener('DOMContentLoaded', function () {
     setView('login');
   }
 
-  // كاش الملفات الثابتة بس؛ تسجيله ما يعطّلش فتح البرنامج.
+  // كاش الملفات الثابتة بس. التسجيل بدري على طول عشان معايير
+  // تثبيت التطبيق تتحقق بسرعة، وهو async فمش بيعطّل فتح البرنامج.
   if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
-    var registerSw = function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
-    };
-    if ('requestIdleCallback' in window) window.requestIdleCallback(registerSw);
-    else setTimeout(registerSw, 0);
+    navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 });
 </script>

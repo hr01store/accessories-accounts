@@ -4,7 +4,7 @@
  * ممنوع تكاش ردود Apps Script API أو أي بيانات حسابات هنا؛
  * البيانات بتتخزن في localStorage من الواجهة بعد تسجيل الدخول.
  */
-var CACHE_NAME = 'accounts01-static-v1';
+var CACHE_NAME = 'accounts01-static-v2';
 // التحميل المسبق للملفات الخفيفة بس؛ logo.png البديل وicon-512
 // بيتكاشوا عند الطلب عشان ما يزحموش أول فتح.
 var STATIC_FILES = [
@@ -12,6 +12,7 @@ var STATIC_FILES = [
   'index.html',
   'logo.webp',
   'icon-192.png',
+  'icon-maskable-192.png',
   'manifest.webmanifest'
 ];
 
@@ -34,7 +35,7 @@ self.addEventListener('activate', function (event) {
 });
 
 function isStaticFile(url) {
-  return /\/(index\.html|logo\.webp|logo\.png|icon-192\.png|icon-512\.png|manifest\.webmanifest)$/.test(url.pathname) ||
+  return /\/(index\.html|logo\.webp|logo\.png|icon-192\.png|icon-512\.png|icon-maskable-192\.png|icon-maskable-512\.png|manifest\.webmanifest)$/.test(url.pathname) ||
     url.pathname.endsWith('/');
 }
 
