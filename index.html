@@ -145,6 +145,12 @@
   .balance.total .label{color:#d7f0eb}
   .balance .value{font-size:clamp(20px,5.4vw,28px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .balance .unit{font-size:13px;font-weight:600;color:var(--muted)}
+  .balance .wallet-phone{
+    display:block;direction:ltr;text-align:right;unicode-bidi:isolate;
+    font-size:12.5px;font-weight:700;letter-spacing:.4px;margin-top:1px;
+  }
+  .balance.instapay .wallet-phone{color:#a21caf}
+  .balance.vodafone .wallet-phone{color:#b91c1c}
   .balance.total .unit{color:#d7f0eb}
   .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
   @media(min-width:760px){.actions{grid-template-columns:repeat(3,1fr)}}
@@ -246,6 +252,10 @@
   .segmented{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
   .segmented button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 6px;font-weight:700}
   .segmented button.active{background:var(--kind-accent,var(--brand));color:#fff;border-color:var(--kind-accent,var(--brand))}
+  .segmented button small{
+    display:block;direction:ltr;unicode-bidi:isolate;
+    font-size:11px;font-weight:600;letter-spacing:.3px;opacity:.78;margin-top:2px;
+  }
   footer{color:var(--muted);font-size:13px;text-align:center;padding-top:8px}
 
   /* بانر تثبيت التطبيق — ثابت تحت على الموبايل */
@@ -360,8 +370,8 @@
       <div class="balance inventory"><div class="label">قيمة البضاعة الحالية</div><div class="value" id="bal-inventory">0</div><div class="unit">جنيه — رأس مال البضاعة</div></div>
       <div class="balance cash"><div class="label">النقدي الموجود</div><div class="value" id="bal-cash">0</div><div class="unit">جنيه</div></div>
       <div class="balance visa"><div class="label">فيزا لسه ما اتحصلتش</div><div class="value" id="bal-visa">0</div><div class="unit">جنيه</div></div>
-      <div class="balance instapay"><div class="label">إنستا باي</div><div class="value" id="bal-instapay">0</div><div class="unit">جنيه</div></div>
-      <div class="balance vodafone"><div class="label">فودافون كاش</div><div class="value" id="bal-vodafone">0</div><div class="unit">جنيه</div></div>
+      <div class="balance instapay"><div class="label">إنستا باي<span class="wallet-phone" data-wallet-phone></span></div><div class="value" id="bal-instapay">0</div><div class="unit">جنيه</div></div>
+      <div class="balance vodafone"><div class="label">فودافون كاش<span class="wallet-phone" data-wallet-phone></span></div><div class="value" id="bal-vodafone">0</div><div class="unit">جنيه</div></div>
       <div class="balance branch-faisal"><div class="label">عند فرع فيصل</div><div class="value" id="bal-branch-faisal">0</div><div class="unit">جنيه — بضاعة عند الفرع</div></div>
       <div class="balance branch-heliopolis"><div class="label">عند فرع مصر الجديدة</div><div class="value" id="bal-branch-heliopolis">0</div><div class="unit">جنيه — بضاعة عند الفرع</div></div>
       <div class="balance total"><div class="label">الإجمالي</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + محافظ + فروع</div></div>
@@ -521,6 +531,12 @@
 /* بدّل القيمة دي بلينك Apps Script Web App بعد النشر، قبل رفع index.html. */
 var API_URL = 'https://script.google.com/macros/s/AKfycbxJUgrpH-azHyrhOx4tCyx6gA319Nm91MLPpAiqzskBv4ncdE-k_3HVFWIXCSYwr5GuTg/exec';
 
+/* رقم محفظة إنستا باي وفودافون كاش (نفس الرقم للمحفظتين) — بيتعدل من هنا بس. */
+var WALLET_PHONE = '01000473639';
+function walletLabelWithPhone_(label) {
+  return label + ' \u200e(' + WALLET_PHONE + ')\u200e';
+}
+
 var KIND_LABELS = {
   opening: 'رصيد افتتاحي', sale: 'بيع', stock_in: 'إضافة بضاعة',
   collect: 'تحصيل وتحويل لنقدي', withdrawal: 'إخراج فلوس', deposit: 'إضافة فلوس من برّه',
@@ -533,7 +549,9 @@ var SOURCE_LABELS = {
 };
 var BRANCH_LABELS = { faisal: 'فيصل', heliopolis: 'مصر الجديدة' };
 var WALLET_OPTIONS = [
-  ['cash', 'نقدي'], ['visa', 'فيزا'], ['instapay', 'إنستا باي'], ['vodafone', 'فودافون كاش']
+  ['cash', 'نقدي'], ['visa', 'فيزا'],
+  ['instapay', walletLabelWithPhone_('إنستا باي')],
+  ['vodafone', walletLabelWithPhone_('فودافون كاش')]
 ];
 var BRANCH_OPTIONS = [['faisal', 'فرع فيصل'], ['heliopolis', 'فرع مصر الجديدة']];
 var WITHDRAWAL_CATEGORIES = ['سداد بضاعة', 'سلفة', 'تسليمات', 'مصروفات', 'سحب شخصي', 'أخرى'];
@@ -1334,8 +1352,8 @@ function openTxForm(kind, existing) {
     html += '<div class="grid two">' +
       fieldHtml('f-cash', 'نقدي موجود (اختياري)', 'number', tx.cashAmount || '', NUM_ATTRS) +
       fieldHtml('f-visa', 'فيزا لسه ما اتحصلتش (اختياري)', 'number', tx.visaAmount || '', NUM_ATTRS) +
-      fieldHtml('f-instapay', 'إنستا باي (اختياري)', 'number', tx.instapayAmount || '', NUM_ATTRS) +
-      fieldHtml('f-vodafone', 'فودافون كاش (اختياري)', 'number', tx.vodafoneAmount || '', NUM_ATTRS) +
+      fieldHtml('f-instapay', walletLabelWithPhone_('إنستا باي') + ' (اختياري)', 'number', tx.instapayAmount || '', NUM_ATTRS) +
+      fieldHtml('f-vodafone', walletLabelWithPhone_('فودافون كاش') + ' (اختياري)', 'number', tx.vodafoneAmount || '', NUM_ATTRS) +
       fieldHtml('f-branch-faisal', 'بضاعة عند فرع فيصل (اختياري)', 'number', tx.branchFaisalAmount || '', NUM_ATTRS) +
       fieldHtml('f-branch-heliopolis', 'بضاعة عند فرع مصر الجديدة (اختياري)', 'number', tx.branchHeliopolisAmount || '', NUM_ATTRS) +
       '</div>';
@@ -1351,14 +1369,14 @@ function openTxForm(kind, existing) {
       '<div class="segmented" id="sale-mode">' +
       '<button type="button" data-mode="cash">نقدي</button>' +
       '<button type="button" data-mode="visa">فيزا</button>' +
-      '<button type="button" data-mode="instapay">إنستا باي</button>' +
-      '<button type="button" data-mode="vodafone">فودافون كاش</button>' +
+      '<button type="button" data-mode="instapay">إنستا باي<small>' + WALLET_PHONE + '</small></button>' +
+      '<button type="button" data-mode="vodafone">فودافون كاش<small>' + WALLET_PHONE + '</small></button>' +
       '<button type="button" data-mode="split">متقسم</button></div></div>';
     html += '<div id="split-fields" class="grid two hidden">' +
       fieldHtml('f-cash', 'الجزء النقدي', 'number', tx.cashAmount || '', NUM_ATTRS) +
       fieldHtml('f-visa', 'جزء الفيزا', 'number', tx.visaAmount || '', NUM_ATTRS) +
-      fieldHtml('f-instapay', 'جزء إنستا باي', 'number', tx.instapayAmount || '', NUM_ATTRS) +
-      fieldHtml('f-vodafone', 'جزء فودافون كاش', 'number', tx.vodafoneAmount || '', NUM_ATTRS) +
+      fieldHtml('f-instapay', walletLabelWithPhone_('جزء إنستا باي'), 'number', tx.instapayAmount || '', NUM_ATTRS) +
+      fieldHtml('f-vodafone', walletLabelWithPhone_('جزء فودافون كاش'), 'number', tx.vodafoneAmount || '', NUM_ATTRS) +
       '</div>';
     html += fieldHtml('f-cost', 'تكلفة البضاعة اللي اتباعت (اختياري)', 'number',
       (tx.cost === null || tx.cost === undefined) ? '' : tx.cost, NUM_ATTRS,
@@ -1369,8 +1387,8 @@ function openTxForm(kind, existing) {
       ['credit', 'آجل / من برّه (لسه ما اتدفعش تمنها)'],
       ['cash_drawer', 'اتدفعت نقدي من الدرج'],
       ['visa', 'اتدفعت فيزا'],
-      ['instapay', 'اتدفعت إنستا باي'],
-      ['vodafone', 'اتدفعت فودافون كاش']
+      ['instapay', walletLabelWithPhone_('اتدفعت إنستا باي')],
+      ['vodafone', walletLabelWithPhone_('اتدفعت فودافون كاش')]
     ], tx.source || 'credit');
   } else if (kind === 'collect') {
     var balances = computeBalances_(state.transactions);
@@ -1379,7 +1397,9 @@ function openTxForm(kind, existing) {
       '</strong> • فودافون كاش: <strong>' + money(balances.vodafone) + '</strong></p>';
     // التحصيل القديم من غير مصدر كان من الفيزا.
     html += selectHtml('f-source', 'هتحصّل منين؟', [
-      ['visa', 'فيزا'], ['instapay', 'إنستا باي'], ['vodafone', 'فودافون كاش']
+      ['visa', 'فيزا'],
+      ['instapay', walletLabelWithPhone_('إنستا باي')],
+      ['vodafone', walletLabelWithPhone_('فودافون كاش')]
     ], tx.source || 'visa');
     html += fieldHtml('f-amount', 'المبلغ اللي اتحصّل وبقى نقدي (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
     html += fieldHtml('f-fee', 'عمولة / رسوم تحصيل (اختياري)', 'number', tx.fee || '', NUM_ATTRS,
@@ -1415,8 +1435,8 @@ function openTxForm(kind, existing) {
     html += fieldHtml('f-amount', 'المبلغ المستلم (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required',
       'ينفع تستلم جزء بس، مش لازم كل اللي عند الفرع مرة واحدة.');
     html += selectHtml('f-source', 'دخلت إزاي؟', [
-      ['cash', 'نقدي'], ['instapay', 'إنستا باي'],
-      ['vodafone', 'فودافون كاش'], ['visa', 'فيزا']
+      ['cash', 'نقدي'], ['instapay', walletLabelWithPhone_('إنستا باي')],
+      ['vodafone', walletLabelWithPhone_('فودافون كاش')], ['visa', 'فيزا']
     ], tx.source || 'cash');
   }
 
@@ -1594,6 +1614,9 @@ function printSummary() {
 /* ===================== الأحداث ===================== */
 
 document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-wallet-phone]').forEach(function (el) {
+    el.textContent = WALLET_PHONE;
+  });
   initClock();
   initInstallBanner();
   $('summary-month').value = currentMonth();
