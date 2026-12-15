@@ -1160,9 +1160,8 @@ function clampSummaryDate_(dateStr, today) {
 function summarizePeriod_(transactions, startDate, endDate) {
   var s = {
     salesTotal: 0, salesCash: 0, salesVisa: 0, salesInstapay: 0, salesVodafone: 0,
-    profit: 0,
     externalProfit: 0, externalProfitCash: 0, externalProfitVisa: 0,
-    externalProfitInstapay: 0, externalProfitVodafone: 0, totalProfit: 0,
+    externalProfitInstapay: 0, externalProfitVodafone: 0,
     collected: 0, collectedNet: 0, collectedVisa: 0, collectedInstapay: 0,
     collectedVodafone: 0, collectFees: 0, stockIn: 0, stockInCashDrawer: 0,
     deposits: 0, depositsCash: 0,
@@ -1184,9 +1183,6 @@ function summarizePeriod_(transactions, startDate, endDate) {
       s.salesVisa += Number(tx.visaAmount) || 0;
       s.salesInstapay += Number(tx.instapayAmount) || 0;
       s.salesVodafone += Number(tx.vodafoneAmount) || 0;
-      if (tx.cost !== null && tx.cost !== undefined && tx.cost !== '') {
-        s.profit += amount - (Number(tx.cost) || 0);
-      }
       s.dailySales[date] = (s.dailySales[date] || 0) + amount;
     } else if (tx.kind === 'collect') {
       var fee = Number(tx.fee) || 0;
@@ -1227,7 +1223,6 @@ function summarizePeriod_(transactions, startDate, endDate) {
       s.withdrawalsByCategory[tx.category] += amount;
     }
   });
-  s.totalProfit = s.profit + s.externalProfit;
   // صافي حركة الدرج: النقدي دخل وخرج قد إيه في الفترة.
   s.netDrawer = s.salesCash + s.externalProfitCash + s.collectedNet +
     s.branchCollectedCash + s.depositsCash - s.withdrawalsCash - s.stockInCashDrawer;
@@ -1383,7 +1378,6 @@ function renderSummary() {
       ' جنيه</div><div class="summary-bars">' + bars + '</div></div>';
   }
   html += '<div class="summary-rows">' +
-    row('#16a34a', 'ربح مبيعات المحل', 'من التكلفة المدخلة', s.profit) +
     row('#d97706', 'ربح بضاعة خارجية', '', s.externalProfit) +
     row('#2563eb', 'تحصيلات المحافظ لنقدي',
       'فيزا ' + formatMoney_(s.collectedVisa) + ' • إنستا باي ' +
@@ -1802,7 +1796,6 @@ function summaryRows_(cur) {
     ['مبيعات فيزا', s.salesVisa],
     ['مبيعات إنستا باي', s.salesInstapay],
     ['مبيعات فودافون كاش', s.salesVodafone],
-    ['ربح مبيعات المحل (من التكلفة المدخلة)', s.profit],
     ['ربح بضاعة خارجية', s.externalProfit],
     ['تحصيلات المحافظ لنقدي', s.collected],
     ['— تحصيل فيزا', s.collectedVisa],
