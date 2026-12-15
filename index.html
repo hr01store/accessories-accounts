@@ -204,13 +204,11 @@
   .summary-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px;margin-bottom:12px}
   .summary-tabs button{border:0;background:transparent;border-radius:999px;padding:11px;font-weight:800;font-size:16px;color:var(--muted);cursor:pointer}
   .summary-tabs button.active{background:#16a34a;color:#fff}
-  .summary-day-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end;margin-bottom:8px}
+  .summary-day-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end;margin-bottom:12px}
   .summary-day-tools input[type="date"]{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .summary-day-tools .btn{padding:11px 14px;white-space:nowrap}
   .summary-day-tools .btn.active{background:#16a34a;border-color:#16a34a;color:#fff}
-  .summary-day-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-  .summary-day-nav .btn{padding:9px 12px}
-  .summary-day-tools .btn:disabled,.summary-day-nav .btn:disabled{opacity:.45;cursor:default}
+  .summary-day-tools .btn:disabled{opacity:.45;cursor:default}
   @media(max-width:480px){.summary-day-tools{grid-template-columns:minmax(0,1fr) auto auto}.summary-day-tools .btn{padding:11px 10px}}
   .summary-date{color:var(--muted);font-weight:700;margin:0 0 10px}
   .summary-hero{background:#16a34a;color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}
@@ -455,10 +453,6 @@
           </label>
           <button id="summary-yesterday" class="btn secondary" type="button">امبارح</button>
           <button id="summary-today" class="btn secondary" type="button">النهاردة</button>
-        </div>
-        <div class="summary-day-nav">
-          <button id="summary-prev-day" class="btn secondary" type="button" aria-label="اليوم اللي قبله">› اليوم اللي قبله</button>
-          <button id="summary-next-day" class="btn secondary" type="button" aria-label="اليوم اللي بعده">اليوم اللي بعده ‹</button>
         </div>
       </div>
       <div id="summary-month-row" class="row hidden" style="margin-bottom:12px">
@@ -1338,7 +1332,6 @@ function renderSummary() {
       cur.date === shiftDateStr_(today, -1));
     $('summary-today').classList.toggle('active', cur.isToday);
     $('summary-today').disabled = cur.isToday;
-    $('summary-next-day').disabled = cur.isToday;
   }
   var periodWord = isMonth ? 'الشهر' : cur.isToday ? 'النهاردة' : 'اليوم ده';
   function walletCard(cls, label, value, phone) {
@@ -1904,14 +1897,6 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   $('summary-today').addEventListener('click', function () {
     setSummaryDate_(todayStr());
-  });
-  $('summary-prev-day').addEventListener('click', function () {
-    setSummaryDate_(shiftDateStr_(
-      clampSummaryDate_(state.summaryDate || todayStr(), todayStr()), -1));
-  });
-  $('summary-next-day').addEventListener('click', function () {
-    setSummaryDate_(shiftDateStr_(
-      clampSummaryDate_(state.summaryDate || todayStr(), todayStr()), 1));
   });
   $('summary-month').addEventListener('change', renderSummary);
   $('summary-tab-today').addEventListener('click', function () {
