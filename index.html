@@ -204,6 +204,14 @@
   .summary-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px;margin-bottom:12px}
   .summary-tabs button{border:0;background:transparent;border-radius:999px;padding:11px;font-weight:800;font-size:16px;color:var(--muted);cursor:pointer}
   .summary-tabs button.active{background:#16a34a;color:#fff}
+  .summary-day-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end;margin-bottom:8px}
+  .summary-day-tools input[type="date"]{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+  .summary-day-tools .btn{padding:11px 14px;white-space:nowrap}
+  .summary-day-tools .btn.active{background:#16a34a;border-color:#16a34a;color:#fff}
+  .summary-day-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .summary-day-nav .btn{padding:9px 12px}
+  .summary-day-tools .btn:disabled,.summary-day-nav .btn:disabled{opacity:.45;cursor:default}
+  @media(max-width:480px){.summary-day-tools{grid-template-columns:minmax(0,1fr) auto auto}.summary-day-tools .btn{padding:11px 10px}}
   .summary-date{color:var(--muted);font-weight:700;margin:0 0 10px}
   .summary-hero{background:#16a34a;color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}
   .summary-hero .label{color:#d9f5e3;font-weight:700;font-size:15px}
@@ -439,6 +447,19 @@
       <div class="summary-tabs" role="tablist" aria-label="ملخص النهاردة أو الشهر">
         <button id="summary-tab-today" type="button" class="active">النهاردة</button>
         <button id="summary-tab-month" type="button">الشهر</button>
+      </div>
+      <div id="summary-day-row">
+        <div class="summary-day-tools">
+          <label class="field"><span>ابحث بتاريخ معين</span>
+            <input id="summary-date" type="date" aria-label="تاريخ ملخص اليوم">
+          </label>
+          <button id="summary-yesterday" class="btn secondary" type="button">امبارح</button>
+          <button id="summary-today" class="btn secondary" type="button">النهاردة</button>
+        </div>
+        <div class="summary-day-nav">
+          <button id="summary-prev-day" class="btn secondary" type="button" aria-label="اليوم اللي قبله">› اليوم اللي قبله</button>
+          <button id="summary-next-day" class="btn secondary" type="button" aria-label="اليوم اللي بعده">اليوم اللي بعده ‹</button>
+        </div>
       </div>
       <div id="summary-month-row" class="row hidden" style="margin-bottom:12px">
         <label class="field" style="min-width:200px;flex:1"><span>اختار الشهر</span>
@@ -745,6 +766,7 @@ var state = {
   mustChange: false,
   transactions: [],
   summaryTab: 'today', // today | month
+  summaryDate: '', // فاضي = النهاردة؛ أو تاريخ يوم معين للبحث في الملخص
   saleMode: 'cash', // cash | visa | instapay | vodafone | split
   cacheUpdatedAt: 0,
   loadingPromise: null
@@ -1120,6 +1142,27 @@ function handleAuthError(err) {
 }
 
 // SUMMARY_LOGIC_START — حسابات ملخص النهاردة والشهر (قراءة بس، ما بتلمسش الحركات).
+function isValidDateStr_(dateStr) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+  if (!m) return false;
+  var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  var dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 &&
+    dt.getUTCDate() === d;
+}
+function shiftDateStr_(dateStr, deltaDays) {
+  var parts = String(dateStr).split('-');
+  var dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1,
+    Number(parts[2]) + Number(deltaDays || 0)));
+  return dt.getUTCFullYear() + '-' +
+    String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' +
+    String(dt.getUTCDate()).padStart(2, '0');
+}
+function clampSummaryDate_(dateStr, today) {
+  // بحث الملخص ما يروحش للمستقبل، وأي تاريخ بايظ يرجع للنهاردة.
+  if (!isValidDateStr_(dateStr) || String(dateStr) > String(today)) return today;
+  return String(dateStr);
+}
 function summarizePeriod_(transactions, startDate, endDate) {
   var s = {
     salesTotal: 0, salesCash: 0, salesVisa: 0, salesInstapay: 0, salesVodafone: 0,
@@ -1247,11 +1290,14 @@ function currentSummary_() {
     };
   }
   var today = todayStr();
+  var selected = clampSummaryDate_(state.summaryDate || today, today);
+  state.summaryDate = selected;
   return {
-    tab: 'today', month: currentMonth(), start: today, end: today, days: 1,
-    title: 'ملخص النهاردة',
-    dateLabel: arabicDate_(today),
-    s: summarizePeriod_(state.transactions, today, today)
+    tab: 'today', month: selected.slice(0, 7), start: selected, end: selected,
+    days: 1, date: selected, isToday: selected === today,
+    title: 'ملخص ' + arabicDate_(selected),
+    dateLabel: arabicDate_(selected),
+    s: summarizePeriod_(state.transactions, selected, selected)
   };
 }
 function populateSummaryMonths_() {
@@ -1270,15 +1316,31 @@ function populateSummaryMonths_() {
   }).join('');
   sel.value = current;
 }
+function setSummaryDate_(dateStr) {
+  state.summaryDate = clampSummaryDate_(dateStr, todayStr());
+  renderSummary();
+}
 function renderSummary() {
   populateSummaryMonths_();
   var isMonth = state.summaryTab === 'month';
   $('summary-tab-today').classList.toggle('active', !isMonth);
   $('summary-tab-month').classList.toggle('active', isMonth);
   $('summary-month-row').classList.toggle('hidden', !isMonth);
+  $('summary-day-row').classList.toggle('hidden', isMonth);
   var cur = currentSummary_();
   var s = cur.s;
-  var periodWord = isMonth ? 'الشهر' : 'النهاردة';
+  if (!isMonth) {
+    var today = todayStr();
+    var dateInput = $('summary-date');
+    dateInput.max = today;
+    if (dateInput.value !== cur.date) dateInput.value = cur.date;
+    $('summary-yesterday').classList.toggle('active',
+      cur.date === shiftDateStr_(today, -1));
+    $('summary-today').classList.toggle('active', cur.isToday);
+    $('summary-today').disabled = cur.isToday;
+    $('summary-next-day').disabled = cur.isToday;
+  }
+  var periodWord = isMonth ? 'الشهر' : cur.isToday ? 'النهاردة' : 'اليوم ده';
   function walletCard(cls, label, value, phone) {
     return '<div class="summary-wallet ' + cls + '"><div class="label">' + esc(label) +
       (phone ? '<span class="wallet-phone">' + WALLET_PHONE + '</span>' : '') +
@@ -1347,7 +1409,9 @@ function renderSummary() {
     '<div class="summary-net"><span class="name">صافي حركة الدرج ' + periodWord +
     '<small>النقدي ' + (s.netDrawer >= 0 ? 'زاد' : 'نقص') + '</small></span>' +
     '<span class="amount">' + formatMoney_(Math.abs(s.netDrawer)) + '</span></div>' +
-    '<h3>أرصدة الإقفال' + (isMonth ? ' (آخر الشهر)' : '') + '</h3>' +
+    '<h3>أرصدة الإقفال' +
+    (isMonth ? ' (آخر الشهر)' : cur.isToday ? '' : ' (آخر اليوم المختار)') +
+    '</h3>' +
     '<div class="summary-closing">' +
     '<div class="summary-close-card"><div class="label">النقدي</div><div class="value">' +
       formatMoney_(s.closing.cash) + '</div></div>' +
@@ -1785,7 +1849,8 @@ function printSummary() {
   $('print-sheet').innerHTML =
     '<h1>حسابات إكسسوار 01 STORE</h1>' +
     '<p class="verse">(إِنَّ اللَّهَ هُوَ الرَّزَّاقُ ذُو الْقُوَّةِ الْمَتِينُ)</p>' +
-    '<p>' + esc(cur.title) + ' — ' + esc(cur.dateLabel) +
+    '<p>' + esc(cur.title) +
+    (cur.tab === 'today' ? ' (' + esc(cur.date) + ')' : '') +
     ' — اتطبع في ' + esc(todayStr()) + '</p>' +
     '<table>' + summaryRows_(cur).map(function (r) {
       return '<tr><td>' + esc(r[0]) + '</td><td>' + formatMoney_(r[1]) +
@@ -1800,7 +1865,12 @@ function exportSummaryCsv() {
     var t = String(v == null ? '' : v);
     return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   }
-  var lines = [['البند', 'المبلغ (جنيه)'].map(cell).join(',')];
+  var lines = [
+    ['الملخص', cur.title].map(cell).join(','),
+    ['التاريخ', cur.tab === 'today' ? cur.dateLabel + ' (' + cur.date + ')' :
+      cur.dateLabel].map(cell).join(','),
+    ['البند', 'المبلغ (جنيه)'].map(cell).join(',')
+  ];
   summaryRows_(cur).forEach(function (r) {
     lines.push([r[0], Math.round(r[1] * 100) / 100].map(cell).join(','));
   });
@@ -1824,6 +1894,25 @@ document.addEventListener('DOMContentLoaded', function () {
   initClock();
   initInstallBanner();
   populateSummaryMonths_();
+  $('summary-date').max = todayStr();
+  $('summary-date').value = todayStr();
+  $('summary-date').addEventListener('change', function () {
+    setSummaryDate_($('summary-date').value);
+  });
+  $('summary-yesterday').addEventListener('click', function () {
+    setSummaryDate_(shiftDateStr_(todayStr(), -1));
+  });
+  $('summary-today').addEventListener('click', function () {
+    setSummaryDate_(todayStr());
+  });
+  $('summary-prev-day').addEventListener('click', function () {
+    setSummaryDate_(shiftDateStr_(
+      clampSummaryDate_(state.summaryDate || todayStr(), todayStr()), -1));
+  });
+  $('summary-next-day').addEventListener('click', function () {
+    setSummaryDate_(shiftDateStr_(
+      clampSummaryDate_(state.summaryDate || todayStr(), todayStr()), 1));
+  });
   $('summary-month').addEventListener('change', renderSummary);
   $('summary-tab-today').addEventListener('click', function () {
     state.summaryTab = 'today';
