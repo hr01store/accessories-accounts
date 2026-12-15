@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>حسابات إكسسوار 01 STORE</title>
-<meta name="description" content="برنامج حسابات إكسسوار 01 STORE: البضاعة والنقدي والفيزا والمبيعات والسحوبات.">
+<meta name="description" content="برنامج حسابات إكسسوار 01 STORE: البضاعة والنقدي والمحافظ والفروع والمبيعات والسحوبات.">
 <meta name="theme-color" content="#4c1d95">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,6 +29,8 @@
   .kind-withdrawal{--kind-bg:#ffe7ee;--kind-border:#f3a3ba;--kind-accent:#e11d48;--kind-title:#881337;--kind-small:#9c4a63}
   .kind-deposit{--kind-bg:#dcf5f7;--kind-border:#7cccd6;--kind-accent:#0891b2;--kind-title:#164e63;--kind-small:#3d7285}
   .kind-opening{--kind-bg:#e9edf5;--kind-border:#a8b6cf;--kind-accent:#64748b;--kind-title:#334155;--kind-small:#5b6b82}
+  .kind-branch_transfer{--kind-bg:#fff1e6;--kind-border:#f5b98a;--kind-accent:#ea580c;--kind-title:#7c2d12;--kind-small:#9a5a33}
+  .kind-branch_collect{--kind-bg:#f2f8e0;--kind-border:#bcd98a;--kind-accent:#65a30d;--kind-title:#365314;--kind-small:#5c7a33}
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{
@@ -134,6 +136,10 @@
   .balance.inventory{border-top-color:#7c3aed;background:#faf7ff}
   .balance.cash{border-top-color:#16a34a;background:#f4fbf6}
   .balance.visa{border-top-color:#2563eb;background:#f4f8ff}
+  .balance.instapay{border-top-color:#c026d3;background:#fdf0fa}
+  .balance.vodafone{border-top-color:#e60000;background:#fff1f1}
+  .balance.branch-faisal{border-top-color:#ea580c;background:#fff7f0}
+  .balance.branch-heliopolis{border-top-color:#65a30d;background:#f7fbee}
   .balance.total{background:linear-gradient(135deg,#0f766e,#16a34a);border-color:#0f766e;color:#fff}
   .balance .label{color:var(--muted);font-size:13px}
   .balance.total .label{color:#d7f0eb}
@@ -237,7 +243,7 @@
   #tx-submit{background:var(--kind-accent,var(--brand))}
   #tx-submit:hover{filter:brightness(.94)}
   .icon-btn{border:1px solid var(--line);background:#fff;border-radius:10px;width:38px;height:38px;font-size:18px}
-  .segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .segmented{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
   .segmented button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 6px;font-weight:700}
   .segmented button.active{background:var(--kind-accent,var(--brand));color:#fff;border-color:var(--kind-accent,var(--brand))}
   footer{color:var(--muted);font-size:13px;text-align:center;padding-top:8px}
@@ -292,7 +298,7 @@
     <picture><source srcset="logo.webp" type="image/webp"><img class="logo-img" src="logo.png" width="1200" height="581" decoding="async" alt="لوجو 01 STORE"></picture>
     <div>
       <h1>حسابات إكسسوار 01 STORE</h1>
-      <p>البضاعة والنقدي والفيزا والمبيعات والسحوبات — بالجنيه</p>
+      <p>البضاعة والنقدي والمحافظ والفروع والمبيعات والسحوبات — بالجنيه</p>
     </div>
     <div class="spacer"></div>
     <div id="user-badge" class="user-badge hidden" aria-live="polite"></div>
@@ -354,21 +360,27 @@
       <div class="balance inventory"><div class="label">قيمة البضاعة الحالية</div><div class="value" id="bal-inventory">0</div><div class="unit">جنيه — رأس مال البضاعة</div></div>
       <div class="balance cash"><div class="label">النقدي الموجود</div><div class="value" id="bal-cash">0</div><div class="unit">جنيه</div></div>
       <div class="balance visa"><div class="label">فيزا لسه ما اتحصلتش</div><div class="value" id="bal-visa">0</div><div class="unit">جنيه</div></div>
-      <div class="balance total"><div class="label">الإجمالي</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + فيزا</div></div>
+      <div class="balance instapay"><div class="label">إنستا باي</div><div class="value" id="bal-instapay">0</div><div class="unit">جنيه</div></div>
+      <div class="balance vodafone"><div class="label">فودافون كاش</div><div class="value" id="bal-vodafone">0</div><div class="unit">جنيه</div></div>
+      <div class="balance branch-faisal"><div class="label">عند فرع فيصل</div><div class="value" id="bal-branch-faisal">0</div><div class="unit">جنيه — بضاعة عند الفرع</div></div>
+      <div class="balance branch-heliopolis"><div class="label">عند فرع مصر الجديدة</div><div class="value" id="bal-branch-heliopolis">0</div><div class="unit">جنيه — بضاعة عند الفرع</div></div>
+      <div class="balance total"><div class="label">الإجمالي</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + محافظ + فروع</div></div>
     </section>
 
     <section id="opening-empty" class="card hidden">
       <h2>ابدأ بالرصيد الافتتاحي</h2>
-      <p class="muted">دخّل قيمة البضاعة الموجودة بالفعل، ولو معاك نقدي أو فيزا لسه ما اتحصلتش دخّلهم كمان.</p>
+      <p class="muted">دخّل قيمة البضاعة الموجودة بالفعل، ولو معاك نقدي أو فلوس في المحافظ أو بضاعة عند الفروع دخّلهم كمان.</p>
       <button class="btn" type="button" data-open-kind="opening">إدخال الرصيد الافتتاحي</button>
     </section>
 
     <section id="movement-card" class="card">
       <h2>حركة جديدة</h2>
       <div class="actions">
-        <button class="action-btn kind-sale" type="button" data-open-kind="sale">بيع<small>نقدي / فيزا / متقسم</small></button>
+        <button class="action-btn kind-sale" type="button" data-open-kind="sale">بيع<small>نقدي / فيزا / إنستا باي / فودافون كاش / متقسم</small></button>
         <button class="action-btn kind-external_profit" type="button" data-open-kind="external_profit">ربح بضاعة خارجية<small>الربح بس — مش من رأس مال المحل</small></button>
-        <button class="action-btn kind-collect" type="button" data-open-kind="collect">تحصيل فيزا<small>تحويل الفيزا لنقدي</small></button>
+        <button class="action-btn kind-collect" type="button" data-open-kind="collect">تحصيل وتحويل لنقدي<small>فيزا / إنستا باي / فودافون كاش</small></button>
+        <button class="action-btn kind-branch_transfer" type="button" data-open-kind="branch_transfer">تحويل بضاعة لفرع<small>فيصل / مصر الجديدة</small></button>
+        <button class="action-btn kind-branch_collect" type="button" data-open-kind="branch_collect">استلام فلوس من فرع<small>فيصل / مصر الجديدة — جزء أو الكل</small></button>
         <button class="action-btn kind-stock_in" type="button" data-open-kind="stock_in">إضافة بضاعة<small>آجل أو مدفوعة</small></button>
         <button class="action-btn kind-withdrawal" type="button" data-open-kind="withdrawal">إخراج فلوس<small>سداد / سلفة / تسليمات</small></button>
         <button class="action-btn kind-deposit" type="button" data-open-kind="deposit">إضافة فلوس من برّه<small>رأس مال نقدي</small></button>
@@ -440,7 +452,9 @@
             <option value="opening">رصيد افتتاحي</option>
             <option value="sale">بيع</option>
             <option value="stock_in">إضافة بضاعة</option>
-            <option value="collect">تحصيل فيزا</option>
+            <option value="collect">تحصيل وتحويل لنقدي</option>
+            <option value="branch_transfer">تحويل بضاعة لفرع</option>
+            <option value="branch_collect">استلام فلوس من فرع</option>
             <option value="withdrawal">إخراج فلوس</option>
             <option value="deposit">إضافة فلوس من برّه</option>
             <option value="external_profit">ربح بضاعة خارجية</option>
@@ -509,69 +523,130 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxJUgrpH-azHyrhOx4tCyx6gA
 
 var KIND_LABELS = {
   opening: 'رصيد افتتاحي', sale: 'بيع', stock_in: 'إضافة بضاعة',
-  collect: 'تحصيل فيزا', withdrawal: 'إخراج فلوس', deposit: 'إضافة فلوس من برّه',
-  external_profit: 'ربح بضاعة خارجية'
+  collect: 'تحصيل وتحويل لنقدي', withdrawal: 'إخراج فلوس', deposit: 'إضافة فلوس من برّه',
+  external_profit: 'ربح بضاعة خارجية',
+  branch_transfer: 'تحويل بضاعة لفرع', branch_collect: 'استلام فلوس من فرع'
 };
 var SOURCE_LABELS = {
-  credit: 'آجل / من برّه', cash: 'نقدي', cash_drawer: 'نقدي من الدرج', visa: 'فيزا'
+  credit: 'آجل / من برّه', cash: 'نقدي', cash_drawer: 'نقدي من الدرج', visa: 'فيزا',
+  instapay: 'إنستا باي', vodafone: 'فودافون كاش'
 };
+var BRANCH_LABELS = { faisal: 'فيصل', heliopolis: 'مصر الجديدة' };
+var WALLET_OPTIONS = [
+  ['cash', 'نقدي'], ['visa', 'فيزا'], ['instapay', 'إنستا باي'], ['vodafone', 'فودافون كاش']
+];
+var BRANCH_OPTIONS = [['faisal', 'فرع فيصل'], ['heliopolis', 'فرع مصر الجديدة']];
 var WITHDRAWAL_CATEGORIES = ['سداد بضاعة', 'سلفة', 'تسليمات', 'مصروفات', 'سحب شخصي', 'أخرى'];
 
-// LOGIC_START — منطق نقي بيتم اختباره محلياً بنفس الصيغة في الباك إند.
+// LOGIC_START — منطق نقي بيتم اختباره محلياً بنفس الصيغة في الواجهة والباك إند.
+// المحافظ: نقدي / فيزا / إنستا باي / فودافون كاش. الفروع: فيصل / مصر الجديدة.
+// الحركات القديمة من غير الحقول الجديدة بتتحسب زي ما هي بالظبط:
+// «تحصيل فيزا» القديم مصدره فاضي وبيتحسب تحصيل من الفيزا.
+function walletKey_(source) {
+  if (source === 'visa' || source === 'instapay' || source === 'vodafone') return source;
+  return 'cash'; // cash / cash_drawer / فاضي = نقدي
+}
+function walletLabel_(source) {
+  return {
+    cash: 'النقدي', visa: 'الفيزا',
+    instapay: 'إنستا باي', vodafone: 'فودافون كاش'
+  }[walletKey_(source)];
+}
+function walletBalancePhrase_(source) {
+  var k = walletKey_(source);
+  return k === 'cash' ? 'النقدي' : 'رصيد ' + walletLabel_(k);
+}
+function collectSource_(tx) {
+  // التحصيل القديم (قبل المحافظ) ما كانش ليه مصدر، وكان دايماً من الفيزا.
+  return tx.source ? walletKey_(tx.source) : 'visa';
+}
+function branchBalanceKey_(branch) {
+  return branch === 'heliopolis' ? 'branchHeliopolis' : 'branchFaisal';
+}
+function branchLabel_(branch) {
+  return branch === 'heliopolis' ? 'مصر الجديدة' : 'فيصل';
+}
 function computeBalances_(transactions) {
-  var b = { inventory: 0, cash: 0, visa: 0, total: 0 };
+  var b = {
+    inventory: 0, cash: 0, visa: 0, instapay: 0, vodafone: 0,
+    branchFaisal: 0, branchHeliopolis: 0, total: 0
+  };
   (transactions || []).forEach(function (tx) {
     var amount = Number(tx.amount) || 0;
     if (tx.kind === 'opening') {
       b.inventory += amount;
       b.cash += Number(tx.cashAmount) || 0;
       b.visa += Number(tx.visaAmount) || 0;
+      b.instapay += Number(tx.instapayAmount) || 0;
+      b.vodafone += Number(tx.vodafoneAmount) || 0;
+      b.branchFaisal += Number(tx.branchFaisalAmount) || 0;
+      b.branchHeliopolis += Number(tx.branchHeliopolisAmount) || 0;
     } else if (tx.kind === 'sale') {
       b.cash += Number(tx.cashAmount) || 0;
       b.visa += Number(tx.visaAmount) || 0;
+      b.instapay += Number(tx.instapayAmount) || 0;
+      b.vodafone += Number(tx.vodafoneAmount) || 0;
       b.inventory -= (tx.cost === null || tx.cost === undefined || tx.cost === '')
         ? amount : Number(tx.cost) || 0;
     } else if (tx.kind === 'stock_in') {
       b.inventory += amount;
-      if (tx.source === 'cash' || tx.source === 'cash_drawer') b.cash -= amount;
-      if (tx.source === 'visa') b.visa -= amount;
+      if (tx.source && tx.source !== 'credit') b[walletKey_(tx.source)] -= amount;
     } else if (tx.kind === 'collect') {
-      b.visa -= amount;
+      b[collectSource_(tx)] -= amount;
       b.cash += amount - (Number(tx.fee) || 0);
     } else if (tx.kind === 'withdrawal') {
-      if (tx.source === 'visa') b.visa -= amount; else b.cash -= amount;
+      b[walletKey_(tx.source)] -= amount;
     } else if (tx.kind === 'deposit') {
-      if (tx.source === 'visa') b.visa += amount; else b.cash += amount;
+      b[walletKey_(tx.source)] += amount;
     } else if (tx.kind === 'external_profit') {
       // الربح بس من بضاعة مش داخلة السيستم: يزود الفلوس،
       // وقيمة بضاعة المحل ورأس مالها ما يتغيروش.
-      if (tx.source === 'visa') b.visa += amount; else b.cash += amount;
+      b[walletKey_(tx.source)] += amount;
+    } else if (tx.kind === 'branch_transfer') {
+      // بضاعة راحت الفرع بقيمتها: بضاعة المحل تنقص، واللي عند الفرع يزيد.
+      b.inventory -= amount;
+      b[branchBalanceKey_(tx.branch)] += amount;
+    } else if (tx.kind === 'branch_collect') {
+      // الفرع بعت فلوس (جزء أو الكل): اللي عنده ينقص، والمحفظة تزيد.
+      b[branchBalanceKey_(tx.branch)] -= amount;
+      b[walletKey_(tx.source)] += amount;
     }
   });
-  b.total = b.inventory + b.cash + b.visa;
+  b.total = b.inventory + b.cash + b.visa + b.instapay + b.vodafone +
+    b.branchFaisal + b.branchHeliopolis;
   return b;
 }
 
 function validateAgainstBalances_(tx, balances) {
   var amount = Number(tx.amount) || 0;
-  if (tx.kind === 'collect' && amount > balances.visa + 0.005) {
-    throw new Error('المبلغ أكبر من رصيد الفيزا اللي لسه ما اتحصلش (' +
-      formatMoney_(balances.visa) + ' جنيه).');
-  }
-  if (tx.kind === 'withdrawal') {
-    var available = tx.source === 'visa' ? balances.visa : balances.cash;
-    if (amount > available + 0.005) {
-      throw new Error('المبلغ أكبر من رصيد ' + (tx.source === 'visa' ? 'الفيزا' : 'النقدي') +
-        ' الموجود (' + formatMoney_(available) + ' جنيه).');
+  if (tx.kind === 'collect') {
+    var collectFrom = collectSource_(tx);
+    if (amount > balances[collectFrom] + 0.005) {
+      throw new Error('المبلغ أكبر من ' + walletBalancePhrase_(collectFrom) +
+        ' اللي لسه ما اتحصلش (' + formatMoney_(balances[collectFrom]) + ' جنيه).');
     }
   }
-  if (tx.kind === 'stock_in' && (tx.source === 'cash' || tx.source === 'cash_drawer') &&
-      amount > balances.cash + 0.005) {
-    throw new Error('تمن البضاعة أكبر من النقدي الموجود (' + formatMoney_(balances.cash) +
-      ' جنيه). اختار «آجل / من برّه» لو لسه ما اتدفعش.');
+  if (tx.kind === 'withdrawal') {
+    var withdrawFrom = walletKey_(tx.source);
+    if (amount > balances[withdrawFrom] + 0.005) {
+      throw new Error('المبلغ أكبر من ' + walletBalancePhrase_(withdrawFrom) +
+        ' الموجود (' + formatMoney_(balances[withdrawFrom]) + ' جنيه).');
+    }
   }
-  if (tx.kind === 'stock_in' && tx.source === 'visa' && amount > balances.visa + 0.005) {
-    throw new Error('تمن البضاعة أكبر من رصيد الفيزا (' + formatMoney_(balances.visa) + ' جنيه).');
+  if (tx.kind === 'stock_in' && tx.source && tx.source !== 'credit') {
+    var paidFrom = walletKey_(tx.source);
+    if (amount > balances[paidFrom] + 0.005) {
+      throw new Error('تمن البضاعة أكبر من ' + walletBalancePhrase_(paidFrom) +
+        ' الموجود (' + formatMoney_(balances[paidFrom]) +
+        ' جنيه). اختار «آجل / من برّه» لو لسه ما اتدفعش.');
+    }
+  }
+  if (tx.kind === 'branch_collect') {
+    var branchKey = branchBalanceKey_(tx.branch);
+    if (amount > balances[branchKey] + 0.005) {
+      throw new Error('المبلغ أكبر من اللي عند فرع ' + branchLabel_(tx.branch) +
+        ' (' + formatMoney_(balances[branchKey]) + ' جنيه).');
+    }
   }
   return true;
 }
@@ -613,7 +688,7 @@ var state = {
   users: [],
   mustChange: false,
   transactions: [],
-  saleMode: 'cash', // cash | visa | split
+  saleMode: 'cash', // cash | visa | instapay | vodafone | split
   cacheUpdatedAt: 0,
   loadingPromise: null
 };
@@ -989,9 +1064,14 @@ function handleAuthError(err) {
 
 function summarize(transactions, month) {
   var s = {
-    salesTotal: 0, salesCash: 0, salesVisa: 0, profit: 0,
-    externalProfit: 0, externalProfitCash: 0, externalProfitVisa: 0, totalProfit: 0,
-    collected: 0, collectFees: 0, stockIn: 0, deposits: 0,
+    salesTotal: 0, salesCash: 0, salesVisa: 0, salesInstapay: 0, salesVodafone: 0,
+    profit: 0,
+    externalProfit: 0, externalProfitCash: 0, externalProfitVisa: 0,
+    externalProfitInstapay: 0, externalProfitVodafone: 0, totalProfit: 0,
+    collected: 0, collectedVisa: 0, collectedInstapay: 0, collectedVodafone: 0,
+    collectFees: 0, stockIn: 0, deposits: 0,
+    branchTransferred: 0, branchTransferredFaisal: 0, branchTransferredHeliopolis: 0,
+    branchCollected: 0, branchCollectedFaisal: 0, branchCollectedHeliopolis: 0,
     withdrawalsTotal: 0, withdrawalsByCategory: {}
   };
   WITHDRAWAL_CATEGORIES.forEach(function (c) { s.withdrawalsByCategory[c] = 0; });
@@ -1002,11 +1082,17 @@ function summarize(transactions, month) {
       s.salesTotal += amount;
       s.salesCash += Number(tx.cashAmount) || 0;
       s.salesVisa += Number(tx.visaAmount) || 0;
+      s.salesInstapay += Number(tx.instapayAmount) || 0;
+      s.salesVodafone += Number(tx.vodafoneAmount) || 0;
       if (tx.cost !== null && tx.cost !== undefined && tx.cost !== '') {
         s.profit += amount - (Number(tx.cost) || 0);
       }
     } else if (tx.kind === 'collect') {
       s.collected += amount;
+      // التحصيل القديم من غير مصدر كان من الفيزا.
+      if (tx.source === 'instapay') s.collectedInstapay += amount;
+      else if (tx.source === 'vodafone') s.collectedVodafone += amount;
+      else s.collectedVisa += amount;
       s.collectFees += Number(tx.fee) || 0;
     } else if (tx.kind === 'stock_in') {
       s.stockIn += amount;
@@ -1015,7 +1101,17 @@ function summarize(transactions, month) {
     } else if (tx.kind === 'external_profit') {
       s.externalProfit += amount;
       if (tx.source === 'visa') s.externalProfitVisa += amount;
+      else if (tx.source === 'instapay') s.externalProfitInstapay += amount;
+      else if (tx.source === 'vodafone') s.externalProfitVodafone += amount;
       else s.externalProfitCash += amount;
+    } else if (tx.kind === 'branch_transfer') {
+      s.branchTransferred += amount;
+      if (tx.branch === 'heliopolis') s.branchTransferredHeliopolis += amount;
+      else s.branchTransferredFaisal += amount;
+    } else if (tx.kind === 'branch_collect') {
+      s.branchCollected += amount;
+      if (tx.branch === 'heliopolis') s.branchCollectedHeliopolis += amount;
+      else s.branchCollectedFaisal += amount;
     } else if (tx.kind === 'withdrawal') {
       s.withdrawalsTotal += amount;
       if (!(tx.category in s.withdrawalsByCategory)) s.withdrawalsByCategory[tx.category] = 0;
@@ -1031,6 +1127,10 @@ function render() {
   $('bal-inventory').textContent = formatMoney_(balances.inventory);
   $('bal-cash').textContent = formatMoney_(balances.cash);
   $('bal-visa').textContent = formatMoney_(balances.visa);
+  $('bal-instapay').textContent = formatMoney_(balances.instapay);
+  $('bal-vodafone').textContent = formatMoney_(balances.vodafone);
+  $('bal-branch-faisal').textContent = formatMoney_(balances.branchFaisal);
+  $('bal-branch-heliopolis').textContent = formatMoney_(balances.branchHeliopolis);
   $('bal-total').textContent = formatMoney_(balances.total);
 
   var hasOpening = state.transactions.some(function (t) { return t.kind === 'opening'; });
@@ -1050,12 +1150,23 @@ function render() {
     ['مبيعات الشهر', s.salesTotal, 'sale'],
     ['منها نقدي', s.salesCash, 'sale'],
     ['منها فيزا', s.salesVisa, 'collect'],
+    ['منها إنستا باي', s.salesInstapay, 'collect'],
+    ['منها فودافون كاش', s.salesVodafone, 'collect'],
     ['ربح مبيعات المحل (من التكلفة المدخلة)', s.profit, 'sale'],
     ['ربح بضاعة خارجية الشهر', s.externalProfit, 'external_profit'],
     ['ربح خارجي نقدي', s.externalProfitCash, 'external_profit'],
     ['ربح خارجي فيزا', s.externalProfitVisa, 'external_profit'],
+    ['ربح خارجي إنستا باي', s.externalProfitInstapay, 'external_profit'],
+    ['ربح خارجي فودافون كاش', s.externalProfitVodafone, 'external_profit'],
     ['إجمالي الربح (محل + خارجي)', s.totalProfit, 'external_profit'],
-    ['تحصيلات فيزا الشهر', s.collected, 'collect'],
+    ['تحصيلات الشهر لنقدي', s.collected, 'collect'],
+    ['— تحصيل فيزا', s.collectedVisa, 'collect'],
+    ['— تحصيل إنستا باي', s.collectedInstapay, 'collect'],
+    ['— تحصيل فودافون كاش', s.collectedVodafone, 'collect'],
+    ['بضاعة اتحولت لفرع فيصل', s.branchTransferredFaisal, 'branch_transfer'],
+    ['بضاعة اتحولت لفرع مصر الجديدة', s.branchTransferredHeliopolis, 'branch_transfer'],
+    ['استلام من فرع فيصل', s.branchCollectedFaisal, 'branch_collect'],
+    ['استلام من فرع مصر الجديدة', s.branchCollectedHeliopolis, 'branch_collect'],
     ['عمولات تحصيل', s.collectFees, 'withdrawal'],
     ['بضاعة جديدة الشهر', s.stockIn, 'stock_in'],
     ['فلوس من برّه الشهر', s.deposits, 'deposit'],
@@ -1107,17 +1218,29 @@ function txDetail(tx) {
     parts.push('بضاعة ' + money(tx.amount));
     if (tx.cashAmount) parts.push('نقدي ' + money(tx.cashAmount));
     if (tx.visaAmount) parts.push('فيزا ' + money(tx.visaAmount));
+    if (tx.instapayAmount) parts.push('إنستا باي ' + money(tx.instapayAmount));
+    if (tx.vodafoneAmount) parts.push('فودافون كاش ' + money(tx.vodafoneAmount));
+    if (tx.branchFaisalAmount) parts.push('عند فرع فيصل ' + money(tx.branchFaisalAmount));
+    if (tx.branchHeliopolisAmount) parts.push('عند فرع مصر الجديدة ' + money(tx.branchHeliopolisAmount));
   } else if (tx.kind === 'sale') {
     if (tx.cashAmount) parts.push('نقدي ' + money(tx.cashAmount));
     if (tx.visaAmount) parts.push('فيزا ' + money(tx.visaAmount));
+    if (tx.instapayAmount) parts.push('إنستا باي ' + money(tx.instapayAmount));
+    if (tx.vodafoneAmount) parts.push('فودافون كاش ' + money(tx.vodafoneAmount));
     if (tx.cost !== null && tx.cost !== undefined && tx.cost !== '') {
       parts.push('التكلفة ' + money(tx.cost) + ' • الربح ' + money(tx.amount - tx.cost));
     }
   } else if (tx.kind === 'stock_in') {
     parts.push(SOURCE_LABELS[tx.source] || tx.source || '');
   } else if (tx.kind === 'collect') {
-    parts.push('فيزا ← نقدي');
+    // التحصيل القديم من غير مصدر كان من الفيزا.
+    parts.push((SOURCE_LABELS[tx.source] || 'فيزا') + ' ← نقدي');
     if (tx.fee) parts.push('عمولة ' + money(tx.fee));
+  } else if (tx.kind === 'branch_transfer') {
+    parts.push('بضاعة راحت فرع ' + (BRANCH_LABELS[tx.branch] || tx.branch || ''));
+  } else if (tx.kind === 'branch_collect') {
+    parts.push('من فرع ' + (BRANCH_LABELS[tx.branch] || tx.branch || ''));
+    parts.push('دخل ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
   } else if (tx.kind === 'withdrawal') {
     parts.push(tx.category || '');
     parts.push('من ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
@@ -1143,7 +1266,8 @@ function renderTransactions() {
     if (month && String(tx.date || '').slice(0, 7) !== month) return false;
     if (q) {
       var hay = ((tx.note || '') + ' ' + (tx.category || '') + ' ' +
-        (KIND_LABELS[tx.kind] || '')).toLowerCase();
+        (KIND_LABELS[tx.kind] || '') + ' ' + (BRANCH_LABELS[tx.branch] || '') +
+        ' ' + (SOURCE_LABELS[tx.source] || '')).toLowerCase();
       if (hay.indexOf(q) < 0) return false;
     }
     return true;
@@ -1206,23 +1330,36 @@ function openTxForm(kind, existing) {
   var html = fieldHtml('f-date', 'التاريخ', 'date', date, 'required');
 
   if (kind === 'opening') {
-    html += fieldHtml('f-amount', 'قيمة البضاعة الموجودة (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
+    html += fieldHtml('f-amount', 'قيمة البضاعة الموجودة في المحل (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
     html += '<div class="grid two">' +
       fieldHtml('f-cash', 'نقدي موجود (اختياري)', 'number', tx.cashAmount || '', NUM_ATTRS) +
       fieldHtml('f-visa', 'فيزا لسه ما اتحصلتش (اختياري)', 'number', tx.visaAmount || '', NUM_ATTRS) +
+      fieldHtml('f-instapay', 'إنستا باي (اختياري)', 'number', tx.instapayAmount || '', NUM_ATTRS) +
+      fieldHtml('f-vodafone', 'فودافون كاش (اختياري)', 'number', tx.vodafoneAmount || '', NUM_ATTRS) +
+      fieldHtml('f-branch-faisal', 'بضاعة عند فرع فيصل (اختياري)', 'number', tx.branchFaisalAmount || '', NUM_ATTRS) +
+      fieldHtml('f-branch-heliopolis', 'بضاعة عند فرع مصر الجديدة (اختياري)', 'number', tx.branchHeliopolisAmount || '', NUM_ATTRS) +
       '</div>';
   } else if (kind === 'sale') {
-    state.saleMode = (tx.cashAmount && tx.visaAmount) ? 'split'
-      : (tx.visaAmount ? 'visa' : 'cash');
+    var saleParts = [
+      ['cash', tx.cashAmount], ['visa', tx.visaAmount],
+      ['instapay', tx.instapayAmount], ['vodafone', tx.vodafoneAmount]
+    ].filter(function (part) { return Number(part[1]) > 0; });
+    state.saleMode = saleParts.length > 1 ? 'split'
+      : (saleParts.length === 1 ? saleParts[0][0] : 'cash');
     html += fieldHtml('f-amount', 'قيمة البيع (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
     html += '<div class="field"><span style="display:block;font-weight:600;font-size:14px;margin-bottom:5px">طريقة الدفع</span>' +
       '<div class="segmented" id="sale-mode">' +
       '<button type="button" data-mode="cash">نقدي</button>' +
       '<button type="button" data-mode="visa">فيزا</button>' +
+      '<button type="button" data-mode="instapay">إنستا باي</button>' +
+      '<button type="button" data-mode="vodafone">فودافون كاش</button>' +
       '<button type="button" data-mode="split">متقسم</button></div></div>';
     html += '<div id="split-fields" class="grid two hidden">' +
       fieldHtml('f-cash', 'الجزء النقدي', 'number', tx.cashAmount || '', NUM_ATTRS) +
-      fieldHtml('f-visa', 'جزء الفيزا', 'number', tx.visaAmount || '', NUM_ATTRS) + '</div>';
+      fieldHtml('f-visa', 'جزء الفيزا', 'number', tx.visaAmount || '', NUM_ATTRS) +
+      fieldHtml('f-instapay', 'جزء إنستا باي', 'number', tx.instapayAmount || '', NUM_ATTRS) +
+      fieldHtml('f-vodafone', 'جزء فودافون كاش', 'number', tx.vodafoneAmount || '', NUM_ATTRS) +
+      '</div>';
     html += fieldHtml('f-cost', 'تكلفة البضاعة اللي اتباعت (اختياري)', 'number',
       (tx.cost === null || tx.cost === undefined) ? '' : tx.cost, NUM_ATTRS,
       'لو سبتها فاضية، قيمة البيع نفسها هتتخصم من البضاعة. لو كتبتها، هيتخصم التكلفة بس ويظهر الربح.');
@@ -1231,13 +1368,20 @@ function openTxForm(kind, existing) {
     html += selectHtml('f-source', 'البضاعة دي ظروفها إيه؟', [
       ['credit', 'آجل / من برّه (لسه ما اتدفعش تمنها)'],
       ['cash_drawer', 'اتدفعت نقدي من الدرج'],
-      ['visa', 'اتدفعت فيزا']
+      ['visa', 'اتدفعت فيزا'],
+      ['instapay', 'اتدفعت إنستا باي'],
+      ['vodafone', 'اتدفعت فودافون كاش']
     ], tx.source || 'credit');
   } else if (kind === 'collect') {
     var balances = computeBalances_(state.transactions);
-    html += '<p class="notice" style="margin:0">رصيد الفيزا اللي لسه ما اتحصلش: <strong>' +
-      money(balances.visa) + '</strong></p>';
-    html += fieldHtml('f-amount', 'المبلغ اللي اتحصّل (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
+    html += '<p class="notice" style="margin:0">الأرصدة اللي لسه ما اتحصلتش — فيزا: <strong>' +
+      money(balances.visa) + '</strong> • إنستا باي: <strong>' + money(balances.instapay) +
+      '</strong> • فودافون كاش: <strong>' + money(balances.vodafone) + '</strong></p>';
+    // التحصيل القديم من غير مصدر كان من الفيزا.
+    html += selectHtml('f-source', 'هتحصّل منين؟', [
+      ['visa', 'فيزا'], ['instapay', 'إنستا باي'], ['vodafone', 'فودافون كاش']
+    ], tx.source || 'visa');
+    html += fieldHtml('f-amount', 'المبلغ اللي اتحصّل وبقى نقدي (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
     html += fieldHtml('f-fee', 'عمولة / رسوم تحصيل (اختياري)', 'number', tx.fee || '', NUM_ATTRS,
       'هتتخصم من النقدي اللي هيدخل.');
   } else if (kind === 'withdrawal') {
@@ -1246,17 +1390,34 @@ function openTxForm(kind, existing) {
       selectHtml('f-category', 'نوع إخراج الفلوس', WITHDRAWAL_CATEGORIES.map(function (c) {
         return [c, c];
       }), tx.category || 'سداد بضاعة') +
-      selectHtml('f-source', 'منين؟', [['cash', 'نقدي'], ['visa', 'فيزا']], tx.source || 'cash') +
+      selectHtml('f-source', 'منين؟', WALLET_OPTIONS, tx.source || 'cash') +
       '</div>';
   } else if (kind === 'external_profit') {
     html += '<p class="notice" style="margin:0">الربح بس، البضاعة دي مش من رأس مال المحل. ' +
-      'المبلغ هيزود النقدي أو الفيزا، وقيمة بضاعة المحل مش هتتغير، ' +
+      'المبلغ هيزود المحفظة اللي تختارها، وقيمة بضاعة المحل مش هتتغير، ' +
       'ومش هيتحسب مبيعات محل ولا رأس مال من برّه.</p>';
     html += fieldHtml('f-amount', 'مبلغ الربح بس (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
-    html += selectHtml('f-source', 'الربح دخل إزاي؟', [['cash', 'نقدي'], ['visa', 'فيزا']], tx.source || 'cash');
+    html += selectHtml('f-source', 'الربح دخل إزاي؟', WALLET_OPTIONS, tx.source || 'cash');
   } else if (kind === 'deposit') {
     html += fieldHtml('f-amount', 'المبلغ (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
-    html += selectHtml('f-source', 'دخلت إزاي؟', [['cash', 'نقدي'], ['visa', 'فيزا']], tx.source || 'cash');
+    html += selectHtml('f-source', 'دخلت إزاي؟', WALLET_OPTIONS, tx.source || 'cash');
+  } else if (kind === 'branch_transfer') {
+    html += '<p class="notice" style="margin:0">قيمة البضاعة هتنقص من بضاعة المحل ' +
+      'وتزيد في رصيد «عند الفرع»، لحد ما الفرع يبعت فلوسها.</p>';
+    html += selectHtml('f-branch', 'البضاعة رايحة أنهي فرع؟', BRANCH_OPTIONS, tx.branch || 'faisal');
+    html += fieldHtml('f-amount', 'قيمة البضاعة المحولة (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
+  } else if (kind === 'branch_collect') {
+    var branchBalances = computeBalances_(state.transactions);
+    html += '<p class="notice" style="margin:0">اللي عند فرع فيصل: <strong>' +
+      money(branchBalances.branchFaisal) + '</strong> • اللي عند فرع مصر الجديدة: <strong>' +
+      money(branchBalances.branchHeliopolis) + '</strong></p>';
+    html += selectHtml('f-branch', 'الفلوس جاية من أنهي فرع؟', BRANCH_OPTIONS, tx.branch || 'faisal');
+    html += fieldHtml('f-amount', 'المبلغ المستلم (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required',
+      'ينفع تستلم جزء بس، مش لازم كل اللي عند الفرع مرة واحدة.');
+    html += selectHtml('f-source', 'دخلت إزاي؟', [
+      ['cash', 'نقدي'], ['instapay', 'إنستا باي'],
+      ['vodafone', 'فودافون كاش'], ['visa', 'فيزا']
+    ], tx.source || 'cash');
   }
 
   html += fieldHtml('f-note', kind === 'withdrawal' ? 'لمين / ليه؟ (ملاحظة)'
@@ -1292,24 +1453,41 @@ function readTxForm() {
     kind: kind,
     date: val('f-date') || todayStr(),
     amount: num('f-amount'),
-    cashAmount: 0, visaAmount: 0, cost: null, fee: 0,
+    cashAmount: 0, visaAmount: 0, instapayAmount: 0, vodafoneAmount: 0,
+    branch: '', branchFaisalAmount: 0, branchHeliopolisAmount: 0,
+    cost: null, fee: 0,
     source: '', category: '', note: val('f-note').trim()
   };
   if (kind === 'opening') {
     tx.cashAmount = num('f-cash');
     tx.visaAmount = num('f-visa');
+    tx.instapayAmount = num('f-instapay');
+    tx.vodafoneAmount = num('f-vodafone');
+    tx.branchFaisalAmount = num('f-branch-faisal');
+    tx.branchHeliopolisAmount = num('f-branch-heliopolis');
   } else if (kind === 'sale') {
     if (state.saleMode === 'cash') tx.cashAmount = tx.amount;
     else if (state.saleMode === 'visa') tx.visaAmount = tx.amount;
-    else { tx.cashAmount = num('f-cash'); tx.visaAmount = num('f-visa'); }
+    else if (state.saleMode === 'instapay') tx.instapayAmount = tx.amount;
+    else if (state.saleMode === 'vodafone') tx.vodafoneAmount = tx.amount;
+    else {
+      tx.cashAmount = num('f-cash'); tx.visaAmount = num('f-visa');
+      tx.instapayAmount = num('f-instapay'); tx.vodafoneAmount = num('f-vodafone');
+    }
     tx.cost = val('f-cost') === '' ? null : Number(val('f-cost'));
   } else if (kind === 'stock_in' || kind === 'deposit' || kind === 'external_profit') {
     tx.source = val('f-source');
   } else if (kind === 'collect') {
+    tx.source = val('f-source') || 'visa';
     tx.fee = num('f-fee');
   } else if (kind === 'withdrawal') {
     tx.source = val('f-source');
     tx.category = val('f-category');
+  } else if (kind === 'branch_transfer') {
+    tx.branch = val('f-branch');
+  } else if (kind === 'branch_collect') {
+    tx.branch = val('f-branch');
+    tx.source = val('f-source') || 'cash';
   }
   return tx;
 }
@@ -1318,8 +1496,9 @@ function validateTxLocal(tx, excludeId) {
   if (!(tx.amount >= 0) || (tx.kind !== 'opening' && tx.amount <= 0)) {
     throw new Error('المبلغ لازم يكون أكبر من صفر.');
   }
-  if (tx.kind === 'sale' && Math.abs(tx.cashAmount + tx.visaAmount - tx.amount) > 0.01) {
-    throw new Error('النقدي + الفيزا لازم يساووا قيمة البيع بالظبط.');
+  if (tx.kind === 'sale' && Math.abs(tx.cashAmount + tx.visaAmount +
+      (tx.instapayAmount || 0) + (tx.vodafoneAmount || 0) - tx.amount) > 0.01) {
+    throw new Error('أجزاء الدفع (نقدي + فيزا + إنستا باي + فودافون كاش) لازم يساووا قيمة البيع بالظبط.');
   }
   if (tx.kind === 'collect' && (tx.fee < 0 || tx.fee > tx.amount)) {
     throw new Error('عمولة التحصيل لازم تكون بين صفر ومبلغ التحصيل.');
@@ -1330,7 +1509,8 @@ function validateTxLocal(tx, excludeId) {
 
 function exportCsv() {
   var header = ['التاريخ', 'النوع', 'المبلغ', 'نقدي', 'فيزا', 'تكلفة البضاعة المباعة',
-    'عمولة التحصيل', 'المصدر / طريقة السداد', 'التصنيف', 'ملاحظة'];
+    'عمولة التحصيل', 'المصدر / طريقة السداد', 'التصنيف', 'ملاحظة',
+    'إنستا باي', 'فودافون كاش', 'الفرع', 'عند فرع فيصل', 'عند فرع مصر الجديدة'];
   function cell(v) {
     var s = String(v == null ? '' : v);
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -1344,7 +1524,10 @@ function exportCsv() {
       tx.visaAmount || 0,
       (tx.cost === null || tx.cost === undefined) ? '' : tx.cost,
       tx.fee || 0, SOURCE_LABELS[tx.source] || tx.source || '',
-      tx.category || '', tx.note || ''
+      tx.category || '', tx.note || '',
+      tx.instapayAmount || 0, tx.vodafoneAmount || 0,
+      BRANCH_LABELS[tx.branch] || tx.branch || '',
+      tx.branchFaisalAmount || 0, tx.branchHeliopolisAmount || 0
     ].map(cell).join(','));
   });
   var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -1372,17 +1555,32 @@ function printSummary() {
     row('قيمة البضاعة الحالية', balances.inventory) +
     row('النقدي الموجود', balances.cash) +
     row('فيزا لسه ما اتحصلتش', balances.visa) +
+    row('إنستا باي', balances.instapay) +
+    row('فودافون كاش', balances.vodafone) +
+    row('عند فرع فيصل', balances.branchFaisal) +
+    row('عند فرع مصر الجديدة', balances.branchHeliopolis) +
     row('الإجمالي', balances.total) + '</table>' +
     '<h2>حركة الشهر</h2><table>' +
     row('المبيعات', s.salesTotal) +
     row('مبيعات نقدي', s.salesCash) +
     row('مبيعات فيزا', s.salesVisa) +
+    row('مبيعات إنستا باي', s.salesInstapay) +
+    row('مبيعات فودافون كاش', s.salesVodafone) +
     row('ربح مبيعات المحل (من التكلفة المدخلة)', s.profit) +
     row('ربح بضاعة خارجية', s.externalProfit) +
     row('— ربح خارجي نقدي', s.externalProfitCash) +
     row('— ربح خارجي فيزا', s.externalProfitVisa) +
+    row('— ربح خارجي إنستا باي', s.externalProfitInstapay) +
+    row('— ربح خارجي فودافون كاش', s.externalProfitVodafone) +
     row('إجمالي الربح (محل + خارجي)', s.totalProfit) +
-    row('تحصيلات الفيزا', s.collected) +
+    row('تحصيلات لنقدي', s.collected) +
+    row('— تحصيل فيزا', s.collectedVisa) +
+    row('— تحصيل إنستا باي', s.collectedInstapay) +
+    row('— تحصيل فودافون كاش', s.collectedVodafone) +
+    row('بضاعة اتحولت لفرع فيصل', s.branchTransferredFaisal) +
+    row('بضاعة اتحولت لفرع مصر الجديدة', s.branchTransferredHeliopolis) +
+    row('استلام من فرع فيصل', s.branchCollectedFaisal) +
+    row('استلام من فرع مصر الجديدة', s.branchCollectedHeliopolis) +
     row('عمولات التحصيل', s.collectFees) +
     row('بضاعة جديدة', s.stockIn) +
     row('فلوس من برّه', s.deposits) +
