@@ -199,14 +199,50 @@
   .error{background:var(--danger-soft);color:var(--danger);border:1px solid #fecdca;border-radius:12px;padding:11px 13px;margin:10px 0}
   .notice{background:var(--warn-soft);color:var(--warn);border:1px solid #fedf89;border-radius:12px;padding:11px 13px;margin:10px 0}
   .ok{background:var(--brand-soft);color:var(--brand-dark);border:1px solid #bfe3dc;border-radius:12px;padding:11px 13px;margin:10px 0}
-  .summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-  @media(min-width:760px){.summary-grid{grid-template-columns:repeat(4,1fr)}}
-  .summary-item{
-    background:var(--kind-bg,#fbfcfd);border:1px solid var(--kind-border,var(--line));
-    border-top:4px solid var(--kind-accent,var(--line));border-radius:13px;padding:12px;
-  }
-  .summary-item .label{font-size:13px;color:var(--kind-small,var(--muted));font-weight:600}
-  .summary-item .value{font-weight:800;font-size:19px;color:var(--kind-title,var(--text))}
+
+  /* ملخص النهاردة والشهر */
+  .summary-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px;margin-bottom:12px}
+  .summary-tabs button{border:0;background:transparent;border-radius:999px;padding:11px;font-weight:800;font-size:16px;color:var(--muted);cursor:pointer}
+  .summary-tabs button.active{background:#16a34a;color:#fff}
+  .summary-date{color:var(--muted);font-weight:700;margin:0 0 10px}
+  .summary-hero{background:#16a34a;color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}
+  .summary-hero .label{color:#d9f5e3;font-weight:700;font-size:15px}
+  .summary-hero .value{font-size:40px;font-weight:800;line-height:1.15;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+  .summary-hero .unit{color:#d9f5e3;font-size:13px}
+  .summary-wallets{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  @media(min-width:760px){.summary-wallets{grid-template-columns:repeat(4,1fr)}}
+  .summary-wallet{border:1.5px solid;border-radius:16px;padding:12px}
+  .summary-wallet .label{font-weight:800;font-size:15px}
+  .summary-wallet .label::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor;margin-inline-end:7px}
+  .summary-wallet .value{font-size:24px;font-weight:800;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+  .summary-wallet .unit{font-size:12px;opacity:.75}
+  .summary-wallet.cash{background:#e7f6ec;border-color:#16a34a;color:#14532d}
+  .summary-wallet.visa{background:#e5efff;border-color:#2563eb;color:#1e3a8a}
+  .summary-wallet.instapay{background:#fdf0fa;border-color:#c026d3;color:#701a75}
+  .summary-wallet.vodafone{background:#ffe9e9;border-color:#dc2626;color:#7f1d1d}
+  .summary-wallet .wallet-phone{display:block;direction:ltr;text-align:right;font-size:12px;font-weight:700;opacity:.8}
+  .summary-rows{border:1px solid var(--line);border-radius:16px;padding:6px 16px;margin-bottom:12px;background:#fff}
+  .summary-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #eef0f3}
+  .summary-row:last-child{border-bottom:0}
+  .summary-row .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .summary-row .name{flex:1;font-weight:700}
+  .summary-row .name small{display:block;color:var(--muted);font-weight:600;font-size:12.5px}
+  .summary-row .amount{font-weight:800;font-size:18px;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .summary-net{background:#2e1065;color:#fff;border-radius:16px;padding:14px 18px;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .summary-net .name{flex:1;font-weight:800}
+  .summary-net .name small{display:block;color:#c4b5fd;font-weight:600;font-size:13px}
+  .summary-net .amount{color:#fbbf24;font-size:30px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .summary-closing{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(min-width:760px){.summary-closing{grid-template-columns:repeat(4,1fr)}}
+  .summary-close-card{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
+  .summary-close-card .label{color:var(--muted);font-weight:700;font-size:13.5px}
+  .summary-close-card .value{font-weight:800;font-size:20px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+  .summary-chart{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px;background:#fff}
+  .summary-chart h3{margin:0 0 4px}
+  .summary-bars{display:flex;align-items:flex-end;gap:3px;height:110px;direction:ltr;margin-top:10px}
+  .summary-bars .bar{flex:1;background:#bbf7d0;border-radius:4px 4px 0 0;min-height:3px}
+  .summary-bars .bar.best{background:#16a34a}
+  .summary-bars .bar.empty{background:#eef0f3}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
   th{color:var(--muted);font-weight:700;background:#fbfcfd}
@@ -398,21 +434,23 @@
       </div>
     </section>
 
-    <section class="card">
-      <div class="row">
-        <h2 style="flex:1;margin:0">ملخص الشهر</h2>
-        <label class="field" style="min-width:170px"><span class="hidden">الشهر</span>
-          <input id="summary-month" type="month">
+    <section class="card" id="summary-card">
+      <h2>الملخص</h2>
+      <div class="summary-tabs" role="tablist" aria-label="ملخص النهاردة أو الشهر">
+        <button id="summary-tab-today" type="button" class="active">النهاردة</button>
+        <button id="summary-tab-month" type="button">الشهر</button>
+      </div>
+      <div id="summary-month-row" class="row hidden" style="margin-bottom:12px">
+        <label class="field" style="min-width:200px;flex:1"><span>اختار الشهر</span>
+          <select id="summary-month"></select>
         </label>
       </div>
-      <div style="height:12px"></div>
-      <div class="summary-grid" id="summary-grid"></div>
-      <h3>إخراج الفلوس حسب النوع</h3>
-      <div id="withdrawal-summary" class="small muted"></div>
+      <div id="summary-body"></div>
       <div style="height:12px"></div>
       <div class="row">
-        <button id="export-btn" class="btn secondary" type="button">تصدير الحركات CSV</button>
         <button id="print-btn" class="btn secondary" type="button">طباعة الملخص</button>
+        <button id="export-summary-btn" class="btn secondary" type="button">تصدير الملخص CSV</button>
+        <button id="export-btn" class="btn secondary" type="button">تصدير الحركات CSV</button>
         <button id="refresh-btn" class="btn secondary" type="button">تحديث</button>
         <button id="open-change-password" class="btn secondary" type="button">تغيير الباسورد</button>
       </div>
@@ -706,6 +744,7 @@ var state = {
   users: [],
   mustChange: false,
   transactions: [],
+  summaryTab: 'today', // today | month
   saleMode: 'cash', // cash | visa | instapay | vodafone | split
   cacheUpdatedAt: 0,
   loadingPromise: null
@@ -1080,21 +1119,27 @@ function handleAuthError(err) {
   showError(msg);
 }
 
-function summarize(transactions, month) {
+// SUMMARY_LOGIC_START — حسابات ملخص النهاردة والشهر (قراءة بس، ما بتلمسش الحركات).
+function summarizePeriod_(transactions, startDate, endDate) {
   var s = {
     salesTotal: 0, salesCash: 0, salesVisa: 0, salesInstapay: 0, salesVodafone: 0,
     profit: 0,
     externalProfit: 0, externalProfitCash: 0, externalProfitVisa: 0,
     externalProfitInstapay: 0, externalProfitVodafone: 0, totalProfit: 0,
-    collected: 0, collectedVisa: 0, collectedInstapay: 0, collectedVodafone: 0,
-    collectFees: 0, stockIn: 0, deposits: 0,
+    collected: 0, collectedNet: 0, collectedVisa: 0, collectedInstapay: 0,
+    collectedVodafone: 0, collectFees: 0, stockIn: 0, stockInCashDrawer: 0,
+    deposits: 0, depositsCash: 0,
     branchTransferred: 0, branchTransferredFaisal: 0, branchTransferredHeliopolis: 0,
-    branchCollected: 0, branchCollectedFaisal: 0, branchCollectedHeliopolis: 0,
-    withdrawalsTotal: 0, withdrawalsByCategory: {}
+    branchCollected: 0, branchCollectedCash: 0,
+    branchCollectedFaisal: 0, branchCollectedHeliopolis: 0,
+    withdrawalsTotal: 0, withdrawalsCash: 0, withdrawalsByCategory: {},
+    dailySales: {}, salesDays: 0, bestDay: '', bestDaySales: 0,
+    avgDailySales: 0, netDrawer: 0, closing: null
   };
   WITHDRAWAL_CATEGORIES.forEach(function (c) { s.withdrawalsByCategory[c] = 0; });
-  transactions.forEach(function (tx) {
-    if (month && String(tx.date || '').slice(0, 7) !== month) return;
+  (transactions || []).forEach(function (tx) {
+    var date = String(tx.date || '');
+    if (date < startDate || date > endDate) return;
     var amount = Number(tx.amount) || 0;
     if (tx.kind === 'sale') {
       s.salesTotal += amount;
@@ -1105,17 +1150,24 @@ function summarize(transactions, month) {
       if (tx.cost !== null && tx.cost !== undefined && tx.cost !== '') {
         s.profit += amount - (Number(tx.cost) || 0);
       }
+      s.dailySales[date] = (s.dailySales[date] || 0) + amount;
     } else if (tx.kind === 'collect') {
+      var fee = Number(tx.fee) || 0;
       s.collected += amount;
+      s.collectedNet += amount - fee;
       // التحصيل القديم من غير مصدر كان من الفيزا.
       if (tx.source === 'instapay') s.collectedInstapay += amount;
       else if (tx.source === 'vodafone') s.collectedVodafone += amount;
       else s.collectedVisa += amount;
-      s.collectFees += Number(tx.fee) || 0;
+      s.collectFees += fee;
     } else if (tx.kind === 'stock_in') {
       s.stockIn += amount;
+      if (tx.source === 'cash' || tx.source === 'cash_drawer') {
+        s.stockInCashDrawer += amount;
+      }
     } else if (tx.kind === 'deposit') {
       s.deposits += amount;
+      if (walletKey_(tx.source) === 'cash') s.depositsCash += amount;
     } else if (tx.kind === 'external_profit') {
       s.externalProfit += amount;
       if (tx.source === 'visa') s.externalProfitVisa += amount;
@@ -1128,16 +1180,185 @@ function summarize(transactions, month) {
       else s.branchTransferredFaisal += amount;
     } else if (tx.kind === 'branch_collect') {
       s.branchCollected += amount;
+      if (walletKey_(tx.source) === 'cash') s.branchCollectedCash += amount;
       if (tx.branch === 'heliopolis') s.branchCollectedHeliopolis += amount;
       else s.branchCollectedFaisal += amount;
     } else if (tx.kind === 'withdrawal') {
       s.withdrawalsTotal += amount;
+      if (walletKey_(tx.source) === 'cash') s.withdrawalsCash += amount;
       if (!(tx.category in s.withdrawalsByCategory)) s.withdrawalsByCategory[tx.category] = 0;
       s.withdrawalsByCategory[tx.category] += amount;
     }
   });
   s.totalProfit = s.profit + s.externalProfit;
+  // صافي حركة الدرج: النقدي دخل وخرج قد إيه في الفترة.
+  s.netDrawer = s.salesCash + s.externalProfitCash + s.collectedNet +
+    s.branchCollectedCash + s.depositsCash - s.withdrawalsCash - s.stockInCashDrawer;
+  Object.keys(s.dailySales).sort().forEach(function (d) {
+    if (s.dailySales[d] > 0) s.salesDays += 1;
+    if (s.dailySales[d] > s.bestDaySales) {
+      s.bestDaySales = s.dailySales[d];
+      s.bestDay = d;
+    }
+  });
+  s.avgDailySales = s.salesDays ? s.salesTotal / s.salesDays : 0;
+  // أرصدة الإقفال: كل الحركات لحد آخر يوم في الفترة (شهر فات يقفل على آخره).
+  s.closing = computeBalances_((transactions || []).filter(function (tx) {
+    return String(tx.date || '') <= endDate;
+  }));
   return s;
+}
+function monthRange_(month) {
+  var y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
+  var last = new Date(y, m, 0).getDate();
+  return {
+    start: month + '-01',
+    end: month + '-' + String(last).padStart(2, '0'),
+    days: last
+  };
+}
+function summarize(transactions, month) {
+  var r = monthRange_(month);
+  return summarizePeriod_(transactions, r.start, r.end);
+}
+// SUMMARY_LOGIC_END
+
+var MONTH_NAMES_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function monthLabelAr_(month) {
+  return MONTH_NAMES_AR[Number(month.slice(5, 7)) - 1] + ' ' + month.slice(0, 4);
+}
+function arabicDate_(dateStr) {
+  var parts = String(dateStr).split('-');
+  var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  var days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  return days[d.getDay()] + ' ' + Number(parts[2]) + ' ' +
+    MONTH_NAMES_AR[Number(parts[1]) - 1] + ' ' + parts[0];
+}
+function currentSummary_() {
+  if (state.summaryTab === 'month') {
+    var month = $('summary-month').value || currentMonth();
+    var r = monthRange_(month);
+    return {
+      tab: 'month', month: month, start: r.start, end: r.end, days: r.days,
+      title: 'ملخص شهر ' + monthLabelAr_(month),
+      dateLabel: monthLabelAr_(month),
+      s: summarizePeriod_(state.transactions, r.start, r.end)
+    };
+  }
+  var today = todayStr();
+  return {
+    tab: 'today', month: currentMonth(), start: today, end: today, days: 1,
+    title: 'ملخص النهاردة',
+    dateLabel: arabicDate_(today),
+    s: summarizePeriod_(state.transactions, today, today)
+  };
+}
+function populateSummaryMonths_() {
+  var sel = $('summary-month');
+  var current = sel.value || currentMonth();
+  var months = {};
+  months[currentMonth()] = true;
+  state.transactions.forEach(function (t) {
+    var m = String(t.date || '').slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(m)) months[m] = true;
+  });
+  var list = Object.keys(months).sort().reverse();
+  if (list.indexOf(current) < 0) current = currentMonth();
+  sel.innerHTML = list.map(function (m) {
+    return '<option value="' + m + '">' + esc(monthLabelAr_(m)) + '</option>';
+  }).join('');
+  sel.value = current;
+}
+function renderSummary() {
+  populateSummaryMonths_();
+  var isMonth = state.summaryTab === 'month';
+  $('summary-tab-today').classList.toggle('active', !isMonth);
+  $('summary-tab-month').classList.toggle('active', isMonth);
+  $('summary-month-row').classList.toggle('hidden', !isMonth);
+  var cur = currentSummary_();
+  var s = cur.s;
+  var periodWord = isMonth ? 'الشهر' : 'النهاردة';
+  function walletCard(cls, label, value, phone) {
+    return '<div class="summary-wallet ' + cls + '"><div class="label">' + esc(label) +
+      (phone ? '<span class="wallet-phone">' + WALLET_PHONE + '</span>' : '') +
+      '</div><div class="value">' + formatMoney_(value) +
+      '</div><div class="unit">جنيه</div></div>';
+  }
+  function row(color, name, small, value) {
+    return '<div class="summary-row"><span class="dot" style="background:' + color +
+      '"></span><span class="name">' + esc(name) +
+      (small ? '<small>' + esc(small) + '</small>' : '') +
+      '</span><span class="amount" style="color:' + color + '">' +
+      formatMoney_(value) + '</span></div>';
+  }
+  var withdrawalDetail = WITHDRAWAL_CATEGORIES
+    .filter(function (c) { return (s.withdrawalsByCategory[c] || 0) > 0; })
+    .map(function (c) { return c + ' ' + formatMoney_(s.withdrawalsByCategory[c]); })
+    .join(' • ');
+  var html = '<p class="summary-date">' + esc(cur.dateLabel) + '</p>' +
+    '<div class="summary-hero"><div class="label">إجمالي مبيعات ' + periodWord +
+    '</div><div class="value">' + formatMoney_(s.salesTotal) +
+    '</div><div class="unit">جنيه</div></div>' +
+    '<div class="summary-wallets">' +
+    walletCard('cash', 'نقدي', s.salesCash, false) +
+    walletCard('visa', 'فيزا', s.salesVisa, false) +
+    walletCard('instapay', 'إنستا باي', s.salesInstapay, true) +
+    walletCard('vodafone', 'فودافون كاش', s.salesVodafone, true) +
+    '</div>';
+  if (isMonth) {
+    var maxDaily = Math.max.apply(null, [0].concat(
+      Object.keys(s.dailySales).map(function (d) { return s.dailySales[d]; })));
+    var bars = '';
+    for (var day = 1; day <= cur.days; day++) {
+      var ds = cur.month + '-' + String(day).padStart(2, '0');
+      var v = s.dailySales[ds] || 0;
+      var h = maxDaily > 0 ? Math.max(3, Math.round(v / maxDaily * 100)) : 3;
+      bars += '<div class="bar' + (v > 0 && v === maxDaily ? ' best' : v > 0 ? '' : ' empty') +
+        '" style="height:' + h + '%" title="' + esc(arabicDate_(ds)) + ': ' +
+        formatMoney_(v) + ' جنيه"></div>';
+    }
+    html += '<div class="summary-chart"><h3>مبيعات كل يوم في الشهر</h3>' +
+      '<div class="small muted">' +
+      (s.bestDay
+        ? 'أحسن يوم: ' + esc(arabicDate_(s.bestDay)) + ' — ' +
+          formatMoney_(s.bestDaySales) + ' جنيه • '
+        : '') +
+      'متوسط البيع اليومي (على أيام البيع): ' + formatMoney_(s.avgDailySales) +
+      ' جنيه</div><div class="summary-bars">' + bars + '</div></div>';
+  }
+  html += '<div class="summary-rows">' +
+    row('#16a34a', 'ربح مبيعات المحل', 'من التكلفة المدخلة', s.profit) +
+    row('#d97706', 'ربح بضاعة خارجية', '', s.externalProfit) +
+    row('#2563eb', 'تحصيلات المحافظ لنقدي',
+      'فيزا ' + formatMoney_(s.collectedVisa) + ' • إنستا باي ' +
+      formatMoney_(s.collectedInstapay) + ' • فودافون كاش ' +
+      formatMoney_(s.collectedVodafone) +
+      (s.collectFees ? ' • عمولات ' + formatMoney_(s.collectFees) : ''),
+      s.collected) +
+    row('#ea580c', 'بضاعة راحت للفروع',
+      'فيصل ' + formatMoney_(s.branchTransferredFaisal) + ' • مصر الجديدة ' +
+      formatMoney_(s.branchTransferredHeliopolis), s.branchTransferred) +
+    row('#65a30d', 'فلوس جت من الفروع',
+      'فيصل ' + formatMoney_(s.branchCollectedFaisal) + ' • مصر الجديدة ' +
+      formatMoney_(s.branchCollectedHeliopolis), s.branchCollected) +
+    row('#e11d48', 'إخراج فلوس', withdrawalDetail, s.withdrawalsTotal) +
+    '</div>' +
+    '<div class="summary-net"><span class="name">صافي حركة الدرج ' + periodWord +
+    '<small>النقدي ' + (s.netDrawer >= 0 ? 'زاد' : 'نقص') + '</small></span>' +
+    '<span class="amount">' + formatMoney_(Math.abs(s.netDrawer)) + '</span></div>' +
+    '<h3>أرصدة الإقفال' + (isMonth ? ' (آخر الشهر)' : '') + '</h3>' +
+    '<div class="summary-closing">' +
+    '<div class="summary-close-card"><div class="label">النقدي</div><div class="value">' +
+      formatMoney_(s.closing.cash) + '</div></div>' +
+    '<div class="summary-close-card"><div class="label">المحافظ (فيزا + إنستا باي + فودافون كاش)</div><div class="value">' +
+      formatMoney_(s.closing.visa + s.closing.instapay + s.closing.vodafone) + '</div></div>' +
+    '<div class="summary-close-card"><div class="label">عند فرع فيصل</div><div class="value">' +
+      formatMoney_(s.closing.branchFaisal) + '</div></div>' +
+    '<div class="summary-close-card"><div class="label">عند مصر الجديدة</div><div class="value">' +
+      formatMoney_(s.closing.branchHeliopolis) + '</div></div>' +
+    '</div>';
+  $('summary-body').innerHTML = html;
 }
 
 function render() {
@@ -1154,51 +1375,7 @@ function render() {
   var hasOpening = state.transactions.some(function (t) { return t.kind === 'opening'; });
   $('opening-empty').classList.toggle('hidden', hasOpening || !isAdmin());
 
-  var month = $('summary-month').value || currentMonth();
-  var s = summarize(state.transactions, month);
-  var todaySales = state.transactions
-    .filter(function (t) { return t.kind === 'sale' && t.date === todayStr(); })
-    .reduce(function (sum, t) { return sum + (Number(t.amount) || 0); }, 0);
-  var todayExternalProfit = state.transactions
-    .filter(function (t) { return t.kind === 'external_profit' && t.date === todayStr(); })
-    .reduce(function (sum, t) { return sum + (Number(t.amount) || 0); }, 0);
-  var items = [
-    ['مبيعات النهاردة', todaySales, 'sale'],
-    ['ربح بضاعة خارجية النهاردة', todayExternalProfit, 'external_profit'],
-    ['مبيعات الشهر', s.salesTotal, 'sale'],
-    ['منها نقدي', s.salesCash, 'sale'],
-    ['منها فيزا', s.salesVisa, 'collect'],
-    ['منها إنستا باي', s.salesInstapay, 'collect'],
-    ['منها فودافون كاش', s.salesVodafone, 'collect'],
-    ['ربح مبيعات المحل (من التكلفة المدخلة)', s.profit, 'sale'],
-    ['ربح بضاعة خارجية الشهر', s.externalProfit, 'external_profit'],
-    ['ربح خارجي نقدي', s.externalProfitCash, 'external_profit'],
-    ['ربح خارجي فيزا', s.externalProfitVisa, 'external_profit'],
-    ['ربح خارجي إنستا باي', s.externalProfitInstapay, 'external_profit'],
-    ['ربح خارجي فودافون كاش', s.externalProfitVodafone, 'external_profit'],
-    ['إجمالي الربح (محل + خارجي)', s.totalProfit, 'external_profit'],
-    ['تحصيلات الشهر لنقدي', s.collected, 'collect'],
-    ['— تحصيل فيزا', s.collectedVisa, 'collect'],
-    ['— تحصيل إنستا باي', s.collectedInstapay, 'collect'],
-    ['— تحصيل فودافون كاش', s.collectedVodafone, 'collect'],
-    ['بضاعة اتحولت لفرع فيصل', s.branchTransferredFaisal, 'branch_transfer'],
-    ['بضاعة اتحولت لفرع مصر الجديدة', s.branchTransferredHeliopolis, 'branch_transfer'],
-    ['استلام من فرع فيصل', s.branchCollectedFaisal, 'branch_collect'],
-    ['استلام من فرع مصر الجديدة', s.branchCollectedHeliopolis, 'branch_collect'],
-    ['عمولات تحصيل', s.collectFees, 'withdrawal'],
-    ['بضاعة جديدة الشهر', s.stockIn, 'stock_in'],
-    ['فلوس من برّه الشهر', s.deposits, 'deposit'],
-    ['إخراج فلوس الشهر', s.withdrawalsTotal, 'withdrawal']
-  ];
-  $('summary-grid').innerHTML = items.map(function (it) {
-    return '<div class="summary-item kind-' + it[2] + '"><div class="label">' + esc(it[0]) +
-      '</div><div class="value">' + formatMoney_(it[1]) + '</div><div class="small muted">جنيه</div></div>';
-  }).join('');
-  $('withdrawal-summary').innerHTML = WITHDRAWAL_CATEGORIES.map(function (c) {
-    return '<span class="pill kind-withdrawal">' + esc(c) + ': ' +
-      money(s.withdrawalsByCategory[c] || 0) + '</span>';
-  }).join(' ');
-
+  renderSummary();
   renderTransactions();
   renderUsers();
 }
@@ -1560,55 +1737,82 @@ function exportCsv() {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
 }
 
-function printSummary() {
-  var month = $('summary-month').value || currentMonth();
-  var balances = computeBalances_(state.transactions);
-  var s = summarize(state.transactions, month);
-  function row(label, value) {
-    return '<tr><td>' + esc(label) + '</td><td>' + formatMoney_(value) + ' جنيه</td></tr>';
+function summaryRows_(cur) {
+  var s = cur.s;
+  var rows = [
+    ['إجمالي المبيعات', s.salesTotal],
+    ['مبيعات نقدي', s.salesCash],
+    ['مبيعات فيزا', s.salesVisa],
+    ['مبيعات إنستا باي', s.salesInstapay],
+    ['مبيعات فودافون كاش', s.salesVodafone],
+    ['ربح مبيعات المحل (من التكلفة المدخلة)', s.profit],
+    ['ربح بضاعة خارجية', s.externalProfit],
+    ['تحصيلات المحافظ لنقدي', s.collected],
+    ['— تحصيل فيزا', s.collectedVisa],
+    ['— تحصيل إنستا باي', s.collectedInstapay],
+    ['— تحصيل فودافون كاش', s.collectedVodafone],
+    ['عمولات التحصيل', s.collectFees],
+    ['بضاعة راحت للفروع', s.branchTransferred],
+    ['— لفرع فيصل', s.branchTransferredFaisal],
+    ['— لفرع مصر الجديدة', s.branchTransferredHeliopolis],
+    ['فلوس جت من الفروع', s.branchCollected],
+    ['— من فرع فيصل', s.branchCollectedFaisal],
+    ['— من فرع مصر الجديدة', s.branchCollectedHeliopolis],
+    ['إخراج فلوس', s.withdrawalsTotal]
+  ];
+  WITHDRAWAL_CATEGORIES.forEach(function (c) {
+    rows.push(['— ' + c, s.withdrawalsByCategory[c] || 0]);
+  });
+  if (cur.tab === 'month') {
+    rows.push(['أحسن يوم مبيعات' + (s.bestDay ? ' (' + arabicDate_(s.bestDay) + ')' : ''),
+      s.bestDaySales]);
+    rows.push(['متوسط البيع اليومي (على أيام البيع)', s.avgDailySales]);
   }
+  rows.push(['صافي حركة الدرج (النقدي ' + (s.netDrawer >= 0 ? 'زاد' : 'نقص') + ')',
+    Math.abs(s.netDrawer)]);
+  rows.push(['إقفال: النقدي', s.closing.cash]);
+  rows.push(['إقفال: المحافظ (فيزا + إنستا باي + فودافون كاش)',
+    s.closing.visa + s.closing.instapay + s.closing.vodafone]);
+  rows.push(['إقفال: عند فرع فيصل', s.closing.branchFaisal]);
+  rows.push(['إقفال: عند مصر الجديدة', s.closing.branchHeliopolis]);
+  rows.push(['إقفال: قيمة البضاعة', s.closing.inventory]);
+  rows.push(['إقفال: الإجمالي', s.closing.total]);
+  return rows;
+}
+
+function printSummary() {
+  var cur = currentSummary_();
   $('print-sheet').innerHTML =
     '<h1>حسابات إكسسوار 01 STORE</h1>' +
     '<p class="verse">(إِنَّ اللَّهَ هُوَ الرَّزَّاقُ ذُو الْقُوَّةِ الْمَتِينُ)</p>' +
-    '<p>ملخص شهر ' + esc(month) + ' — اتطبع في ' + esc(todayStr()) + '</p>' +
-    '<h2>الأرصدة الحالية</h2><table>' +
-    row('قيمة البضاعة الحالية', balances.inventory) +
-    row('النقدي الموجود', balances.cash) +
-    row('فيزا لسه ما اتحصلتش', balances.visa) +
-    row('إنستا باي', balances.instapay) +
-    row('فودافون كاش', balances.vodafone) +
-    row('عند فرع فيصل', balances.branchFaisal) +
-    row('عند فرع مصر الجديدة', balances.branchHeliopolis) +
-    row('الإجمالي', balances.total) + '</table>' +
-    '<h2>حركة الشهر</h2><table>' +
-    row('المبيعات', s.salesTotal) +
-    row('مبيعات نقدي', s.salesCash) +
-    row('مبيعات فيزا', s.salesVisa) +
-    row('مبيعات إنستا باي', s.salesInstapay) +
-    row('مبيعات فودافون كاش', s.salesVodafone) +
-    row('ربح مبيعات المحل (من التكلفة المدخلة)', s.profit) +
-    row('ربح بضاعة خارجية', s.externalProfit) +
-    row('— ربح خارجي نقدي', s.externalProfitCash) +
-    row('— ربح خارجي فيزا', s.externalProfitVisa) +
-    row('— ربح خارجي إنستا باي', s.externalProfitInstapay) +
-    row('— ربح خارجي فودافون كاش', s.externalProfitVodafone) +
-    row('إجمالي الربح (محل + خارجي)', s.totalProfit) +
-    row('تحصيلات لنقدي', s.collected) +
-    row('— تحصيل فيزا', s.collectedVisa) +
-    row('— تحصيل إنستا باي', s.collectedInstapay) +
-    row('— تحصيل فودافون كاش', s.collectedVodafone) +
-    row('بضاعة اتحولت لفرع فيصل', s.branchTransferredFaisal) +
-    row('بضاعة اتحولت لفرع مصر الجديدة', s.branchTransferredHeliopolis) +
-    row('استلام من فرع فيصل', s.branchCollectedFaisal) +
-    row('استلام من فرع مصر الجديدة', s.branchCollectedHeliopolis) +
-    row('عمولات التحصيل', s.collectFees) +
-    row('بضاعة جديدة', s.stockIn) +
-    row('فلوس من برّه', s.deposits) +
-    row('إخراج فلوس', s.withdrawalsTotal) +
-    WITHDRAWAL_CATEGORIES.map(function (c) {
-      return row('— ' + c, s.withdrawalsByCategory[c] || 0);
+    '<p>' + esc(cur.title) + ' — ' + esc(cur.dateLabel) +
+    ' — اتطبع في ' + esc(todayStr()) + '</p>' +
+    '<table>' + summaryRows_(cur).map(function (r) {
+      return '<tr><td>' + esc(r[0]) + '</td><td>' + formatMoney_(r[1]) +
+        ' جنيه</td></tr>';
     }).join('') + '</table>';
   window.print();
+}
+
+function exportSummaryCsv() {
+  var cur = currentSummary_();
+  function cell(v) {
+    var t = String(v == null ? '' : v);
+    return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  var lines = [['البند', 'المبلغ (جنيه)'].map(cell).join(',')];
+  summaryRows_(cur).forEach(function (r) {
+    lines.push([r[0], Math.round(r[1] * 100) / 100].map(cell).join(','));
+  });
+  var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'حسابات إكسسوار 01 STORE - ' + cur.title + ' ' +
+    (cur.tab === 'month' ? cur.month : cur.start) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
 }
 
 /* ===================== الأحداث ===================== */
@@ -1619,8 +1823,16 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   initClock();
   initInstallBanner();
-  $('summary-month').value = currentMonth();
-  $('summary-month').addEventListener('change', render);
+  populateSummaryMonths_();
+  $('summary-month').addEventListener('change', renderSummary);
+  $('summary-tab-today').addEventListener('click', function () {
+    state.summaryTab = 'today';
+    renderSummary();
+  });
+  $('summary-tab-month').addEventListener('click', function () {
+    state.summaryTab = 'month';
+    renderSummary();
+  });
   ['filter-kind', 'filter-month'].forEach(function (id) {
     $(id).addEventListener('change', renderTransactions);
   });
@@ -1875,6 +2087,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   $('export-btn').addEventListener('click', exportCsv);
+  $('export-summary-btn').addEventListener('click', exportSummaryCsv);
   $('print-btn').addEventListener('click', printSummary);
   $('refresh-btn').addEventListener('click', function () {
     loadData().then(function () { showOk('اتحدّثت البيانات ✓'); }).catch(handleAuthError);
