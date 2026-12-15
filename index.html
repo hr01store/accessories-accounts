@@ -262,6 +262,7 @@
   .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--kind-accent,var(--brand));flex:0 0 auto}
   .pill.viewer::before,.pill:not([class*="kind-"])::before{display:none}
   .pill.viewer{background:#fff4e5;color:#b54708}
+  .pill.masked-viewer{background:#f3e8ff;color:#6b21a8}
   .user-badge{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
   .users-list{display:grid;gap:10px;margin-top:12px}
   .user-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:13px;padding:12px;background:#fbfcfd}
@@ -469,12 +470,12 @@
         <button id="refresh-btn" class="btn secondary" type="button">تحديث</button>
         <button id="open-change-password" class="btn secondary" type="button">تغيير الباسورد</button>
       </div>
-      <p class="hint">ملف CSV بيفتح في Excel. على الموبايل: من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» عشان يبقى زي تطبيق.</p>
+      <p class="hint" id="export-hint">ملف CSV بيفتح في Excel. على الموبايل: من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» عشان يبقى زي تطبيق.</p>
     </section>
 
     <section id="users-card" class="card hidden">
       <h2>المستخدمين</h2>
-      <p class="muted small">اعمل يوزر مشاهدة فقط يشوف الأرصدة والتقارير وسجل الحركات ويطبع/يصدّر، من غير ما يسجّل أو يعدّل أو يحذف. هيغيّر باسورده المؤقت إجبارياً أول دخول.</p>
+      <p class="muted small">اعمل يوزر مشاهدة يشوف كل حاجة من غير ما يسجّل أو يعدّل أو يحذف. «مشاهدة كاملة» يشوف المبالغ والأرصدة ويطبع/يصدّر، و«مشاهدة من غير مبالغ» يشوف الحركات والملخص بس المبالغ والأرصدة مخفية عنه من السيرفر والطباعة والتصدير مقفولين. أي رقم مكتوب في ملاحظة حركة هيبان له. هيغيّر باسورده المؤقت إجبارياً أول دخول.</p>
       <form id="create-viewer-form">
         <div class="grid two">
           <label class="field"><span>اسم مستخدم المشاهدة</span>
@@ -487,7 +488,14 @@
           </label>
         </div>
         <div style="height:10px"></div>
-        <button id="create-viewer-submit" class="btn" type="submit">إضافة يوزر مشاهدة فقط</button>
+        <label class="field"><span>نوع المشاهدة</span>
+          <select id="viewer-role">
+            <option value="viewer">مشاهدة كاملة</option>
+            <option value="masked_viewer">مشاهدة من غير مبالغ</option>
+          </select>
+        </label>
+        <div style="height:10px"></div>
+        <button id="create-viewer-submit" class="btn" type="submit">إضافة يوزر مشاهدة</button>
       </form>
       <div id="users-list" class="users-list"></div>
       <form id="reset-viewer-form" class="hidden" style="margin-top:14px">
@@ -768,7 +776,16 @@ var state = {
 
 var CACHE_KEY = 'accounts01_cache_v1';
 function isAdmin() { return state.role === 'admin'; }
-function roleLabel(role) { return role === 'admin' ? 'أدمن' : 'مشاهدة فقط'; }
+function isMaskedViewer() { return state.role === 'masked_viewer'; }
+var MASKED_AMOUNT = '••••';
+function displayMoney_(value) {
+  return isMaskedViewer() ? MASKED_AMOUNT : formatMoney_(value);
+}
+function roleLabel(role) {
+  if (role === 'admin') return 'أدمن';
+  if (role === 'masked_viewer') return 'مشاهدة من غير مبالغ';
+  return 'مشاهدة كاملة';
+}
 function storeSessionUser() {
   try {
     if (state.username) {
@@ -794,7 +811,8 @@ function applyRoleUi() {
     badge.classList.toggle('hidden', !state.token || !state.username);
     badge.innerHTML = state.username
       ? '<strong dir="ltr">' + esc(state.username) + '</strong>' +
-        '<span class="pill ' + (isAdmin() ? '' : 'viewer') + '">' +
+        '<span class="pill ' + (isAdmin() ? '' :
+          isMaskedViewer() ? 'masked-viewer' : 'viewer') + '">' +
         esc(roleLabel(state.role)) + '</span>'
       : '';
   }
@@ -804,6 +822,12 @@ function applyRoleUi() {
   if (usersCard) usersCard.classList.toggle('hidden', !isAdmin());
   var opening = $('opening-empty');
   if (opening && !isAdmin()) opening.classList.add('hidden');
+  ['print-btn', 'export-summary-btn', 'export-btn', 'export-hint'].forEach(function (id) {
+    var el = $(id);
+    if (el) el.classList.toggle('hidden', isMaskedViewer());
+  });
+  // لو أدمن طبع قبل كده على نفس المتصفح، ورقة الطباعة ما تفضلش فيها مبالغ.
+  if (isMaskedViewer() && $('print-sheet')) $('print-sheet').innerHTML = '';
 }
 
 // CACHE_LOGIC_START — دوال نقية لاختبار الكاش والتحديث المحلي.
@@ -1309,6 +1333,26 @@ function setSummaryDate_(dateStr) {
   state.summaryDate = clampSummaryDate_(dateStr, todayStr());
   renderSummary();
 }
+function summaryPresenceDetail_(cur, kind) {
+  // لليوزر المخفي: أسماء المصادر/الفروع/التصنيفات اللي حصلت في الفترة،
+  // من غير أي مبلغ (المبالغ أصلاً ما وصلتش من السيرفر).
+  var seen = {};
+  state.transactions.forEach(function (tx) {
+    var date = String(tx.date || '');
+    if (tx.kind !== kind || date < cur.start || date > cur.end) return;
+    var label = '';
+    if (kind === 'collect') {
+      label = SOURCE_LABELS[tx.source] || 'فيزا';
+      if (tx.hasFee) seen['فيه عمولات'] = true;
+    } else if (kind === 'branch_transfer' || kind === 'branch_collect') {
+      label = BRANCH_LABELS[tx.branch] || tx.branch || '';
+    } else if (kind === 'withdrawal') {
+      label = tx.category || '';
+    }
+    if (label) seen[label] = true;
+  });
+  return Object.keys(seen).join(' • ');
+}
 function renderSummary() {
   populateSummaryMonths_();
   var isMonth = state.summaryTab === 'month';
@@ -1332,24 +1376,29 @@ function renderSummary() {
   function walletCard(cls, label, value, phone) {
     return '<div class="summary-wallet ' + cls + '"><div class="label">' + esc(label) +
       (phone ? '<span class="wallet-phone">' + WALLET_PHONE + '</span>' : '') +
-      '</div><div class="value">' + formatMoney_(value) +
-      '</div><div class="unit">جنيه</div></div>';
+      '</div><div class="value">' + displayMoney_(value) +
+      '</div><div class="unit">' + (isMaskedViewer() ? 'المبلغ مخفي' : 'جنيه') +
+      '</div></div>';
   }
   function row(color, name, small, value) {
     return '<div class="summary-row"><span class="dot" style="background:' + color +
       '"></span><span class="name">' + esc(name) +
       (small ? '<small>' + esc(small) + '</small>' : '') +
       '</span><span class="amount" style="color:' + color + '">' +
-      formatMoney_(value) + '</span></div>';
+      displayMoney_(value) + '</span></div>';
   }
   var withdrawalDetail = WITHDRAWAL_CATEGORIES
     .filter(function (c) { return (s.withdrawalsByCategory[c] || 0) > 0; })
-    .map(function (c) { return c + ' ' + formatMoney_(s.withdrawalsByCategory[c]); })
+    .map(function (c) {
+      return isMaskedViewer() ? c : c + ' ' + formatMoney_(s.withdrawalsByCategory[c]);
+    })
     .join(' • ');
+  if (isMaskedViewer()) withdrawalDetail = summaryPresenceDetail_(cur, 'withdrawal');
   var html = '<p class="summary-date">' + esc(cur.dateLabel) + '</p>' +
     '<div class="summary-hero"><div class="label">إجمالي مبيعات ' + periodWord +
-    '</div><div class="value">' + formatMoney_(s.salesTotal) +
-    '</div><div class="unit">جنيه</div></div>' +
+    '</div><div class="value">' + displayMoney_(s.salesTotal) +
+    '</div><div class="unit">' + (isMaskedViewer() ? 'المبلغ مخفي' : 'جنيه') +
+    '</div></div>' +
     '<div class="summary-wallets">' +
     walletCard('cash', 'نقدي', s.salesCash, false) +
     walletCard('visa', 'فيزا', s.salesVisa, false) +
@@ -1363,65 +1412,75 @@ function renderSummary() {
     for (var day = 1; day <= cur.days; day++) {
       var ds = cur.month + '-' + String(day).padStart(2, '0');
       var v = s.dailySales[ds] || 0;
-      var h = maxDaily > 0 ? Math.max(3, Math.round(v / maxDaily * 100)) : 3;
-      bars += '<div class="bar' + (v > 0 && v === maxDaily ? ' best' : v > 0 ? '' : ' empty') +
-        '" style="height:' + h + '%" title="' + esc(arabicDate_(ds)) + ': ' +
-        formatMoney_(v) + ' جنيه"></div>';
+      var h = isMaskedViewer() ? 35
+        : maxDaily > 0 ? Math.max(3, Math.round(v / maxDaily * 100)) : 3;
+      bars += '<div class="bar' + (!isMaskedViewer() && v > 0 && v === maxDaily ? ' best' :
+          !isMaskedViewer() && v > 0 ? '' : ' empty') +
+        '" style="height:' + h + '%" title="' + esc(arabicDate_(ds)) +
+        (isMaskedViewer() ? ' — المبلغ مخفي' : ': ' + formatMoney_(v) + ' جنيه') +
+        '"></div>';
     }
     html += '<div class="summary-chart"><h3>مبيعات كل يوم في الشهر</h3>' +
       '<div class="small muted">' +
-      (s.bestDay
-        ? 'أحسن يوم: ' + esc(arabicDate_(s.bestDay)) + ' — ' +
-          formatMoney_(s.bestDaySales) + ' جنيه • '
-        : '') +
-      'متوسط البيع اليومي (على أيام البيع): ' + formatMoney_(s.avgDailySales) +
-      ' جنيه</div><div class="summary-bars">' + bars + '</div></div>';
+      (isMaskedViewer()
+        ? 'أحسن يوم ومتوسط البيع اليومي: ' + MASKED_AMOUNT + ' — المبالغ مخفية'
+        : (s.bestDay
+          ? 'أحسن يوم: ' + esc(arabicDate_(s.bestDay)) + ' — ' +
+            formatMoney_(s.bestDaySales) + ' جنيه • '
+          : '') +
+          'متوسط البيع اليومي (على أيام البيع): ' + formatMoney_(s.avgDailySales) +
+          ' جنيه') +
+      '</div><div class="summary-bars">' + bars + '</div></div>';
   }
   html += '<div class="summary-rows">' +
     row('#d97706', 'ربح بضاعة خارجية', '', s.externalProfit) +
     row('#2563eb', 'تحصيلات المحافظ لنقدي',
-      'فيزا ' + formatMoney_(s.collectedVisa) + ' • إنستا باي ' +
-      formatMoney_(s.collectedInstapay) + ' • فودافون كاش ' +
-      formatMoney_(s.collectedVodafone) +
-      (s.collectFees ? ' • عمولات ' + formatMoney_(s.collectFees) : ''),
+      isMaskedViewer() ? summaryPresenceDetail_(cur, 'collect')
+        : 'فيزا ' + formatMoney_(s.collectedVisa) + ' • إنستا باي ' +
+          formatMoney_(s.collectedInstapay) + ' • فودافون كاش ' +
+          formatMoney_(s.collectedVodafone) +
+          (s.collectFees ? ' • عمولات ' + formatMoney_(s.collectFees) : ''),
       s.collected) +
     row('#ea580c', 'بضاعة راحت للفروع',
-      'فيصل ' + formatMoney_(s.branchTransferredFaisal) + ' • مصر الجديدة ' +
-      formatMoney_(s.branchTransferredHeliopolis), s.branchTransferred) +
+      isMaskedViewer() ? summaryPresenceDetail_(cur, 'branch_transfer')
+        : 'فيصل ' + formatMoney_(s.branchTransferredFaisal) + ' • مصر الجديدة ' +
+          formatMoney_(s.branchTransferredHeliopolis), s.branchTransferred) +
     row('#65a30d', 'فلوس جت من الفروع',
-      'فيصل ' + formatMoney_(s.branchCollectedFaisal) + ' • مصر الجديدة ' +
-      formatMoney_(s.branchCollectedHeliopolis), s.branchCollected) +
+      isMaskedViewer() ? summaryPresenceDetail_(cur, 'branch_collect')
+        : 'فيصل ' + formatMoney_(s.branchCollectedFaisal) + ' • مصر الجديدة ' +
+          formatMoney_(s.branchCollectedHeliopolis), s.branchCollected) +
     row('#e11d48', 'إخراج فلوس', withdrawalDetail, s.withdrawalsTotal) +
     '</div>' +
     '<div class="summary-net"><span class="name">صافي حركة الدرج ' + periodWord +
-    '<small>النقدي ' + (s.netDrawer >= 0 ? 'زاد' : 'نقص') + '</small></span>' +
-    '<span class="amount">' + formatMoney_(Math.abs(s.netDrawer)) + '</span></div>' +
+    '<small>' + (isMaskedViewer() ? 'المبلغ مخفي'
+      : 'النقدي ' + (s.netDrawer >= 0 ? 'زاد' : 'نقص')) + '</small></span>' +
+    '<span class="amount">' + displayMoney_(Math.abs(s.netDrawer)) + '</span></div>' +
     '<h3>أرصدة الإقفال' +
     (isMonth ? ' (آخر الشهر)' : cur.isToday ? '' : ' (آخر اليوم المختار)') +
     '</h3>' +
     '<div class="summary-closing">' +
     '<div class="summary-close-card"><div class="label">النقدي</div><div class="value">' +
-      formatMoney_(s.closing.cash) + '</div></div>' +
+      displayMoney_(s.closing.cash) + '</div></div>' +
     '<div class="summary-close-card"><div class="label">المحافظ (فيزا + إنستا باي + فودافون كاش)</div><div class="value">' +
-      formatMoney_(s.closing.visa + s.closing.instapay + s.closing.vodafone) + '</div></div>' +
+      displayMoney_(s.closing.visa + s.closing.instapay + s.closing.vodafone) + '</div></div>' +
     '<div class="summary-close-card"><div class="label">عند فرع فيصل</div><div class="value">' +
-      formatMoney_(s.closing.branchFaisal) + '</div></div>' +
+      displayMoney_(s.closing.branchFaisal) + '</div></div>' +
     '<div class="summary-close-card"><div class="label">عند مصر الجديدة</div><div class="value">' +
-      formatMoney_(s.closing.branchHeliopolis) + '</div></div>' +
+      displayMoney_(s.closing.branchHeliopolis) + '</div></div>' +
     '</div>';
   $('summary-body').innerHTML = html;
 }
 
 function render() {
   var balances = computeBalances_(state.transactions);
-  $('bal-inventory').textContent = formatMoney_(balances.inventory);
-  $('bal-cash').textContent = formatMoney_(balances.cash);
-  $('bal-visa').textContent = formatMoney_(balances.visa);
-  $('bal-instapay').textContent = formatMoney_(balances.instapay);
-  $('bal-vodafone').textContent = formatMoney_(balances.vodafone);
-  $('bal-branch-faisal').textContent = formatMoney_(balances.branchFaisal);
-  $('bal-branch-heliopolis').textContent = formatMoney_(balances.branchHeliopolis);
-  $('bal-total').textContent = formatMoney_(balances.total);
+  $('bal-inventory').textContent = displayMoney_(balances.inventory);
+  $('bal-cash').textContent = displayMoney_(balances.cash);
+  $('bal-visa').textContent = displayMoney_(balances.visa);
+  $('bal-instapay').textContent = displayMoney_(balances.instapay);
+  $('bal-vodafone').textContent = displayMoney_(balances.vodafone);
+  $('bal-branch-faisal').textContent = displayMoney_(balances.branchFaisal);
+  $('bal-branch-heliopolis').textContent = displayMoney_(balances.branchHeliopolis);
+  $('bal-total').textContent = displayMoney_(balances.total);
 
   var hasOpening = state.transactions.some(function (t) { return t.kind === 'opening'; });
   $('opening-empty').classList.toggle('hidden', hasOpening || !isAdmin());
@@ -1443,7 +1502,7 @@ function renderUsers() {
     var status = u.active === false ? 'موقوف' : 'نشط';
     var must = u.mustChange ? ' • لازم يغيّر الباسورد المؤقت' : '';
     var controls = '';
-    if (u.role === 'viewer') {
+    if (u.role === 'viewer' || u.role === 'masked_viewer') {
       controls =
         '<button class="btn secondary small" type="button" data-user-reset="' + esc(u.username) + '">ريست باسورد</button>' +
         '<button class="btn secondary small" type="button" data-user-toggle="' + esc(u.username) +
@@ -1452,7 +1511,8 @@ function renderUsers() {
         '<button class="btn danger small" type="button" data-user-delete="' + esc(u.username) + '">حذف</button>';
     }
     return '<div class="user-row"><div class="who"><strong>' + esc(u.username) + '</strong> ' +
-      '<span class="pill ' + (u.role === 'admin' ? '' : 'viewer') + '">' +
+      '<span class="pill ' + (u.role === 'admin' ? '' :
+        u.role === 'masked_viewer' ? 'masked-viewer' : 'viewer') + '">' +
       esc(u.roleLabel || roleLabel(u.role)) + '</span>' +
       '<div class="small muted">' + esc(status + must) + '</div></div>' + controls + '</div>';
   }).join('');
@@ -1460,6 +1520,40 @@ function renderUsers() {
 
 function txDetail(tx) {
   var parts = [];
+  if (isMaskedViewer() || tx.amountsHidden) {
+    var partLabels = {
+      amount: 'بضاعة', cash: 'نقدي', visa: 'فيزا', instapay: 'إنستا باي',
+      vodafone: 'فودافون كاش', branchFaisal: 'عند فرع فيصل',
+      branchHeliopolis: 'عند فرع مصر الجديدة'
+    };
+    var usedParts = (tx.amountParts || []).filter(function (part) {
+      return tx.kind === 'opening' || part !== 'amount';
+    }).map(function (part) { return partLabels[part] || part; });
+    if (tx.kind === 'opening' || tx.kind === 'sale') {
+      if (usedParts.length) parts.push(usedParts.join(' • '));
+      if (tx.hasCost) parts.push('فيه تكلفة مسجلة');
+    } else if (tx.kind === 'stock_in') {
+      parts.push(SOURCE_LABELS[tx.source] || tx.source || '');
+    } else if (tx.kind === 'collect') {
+      parts.push((SOURCE_LABELS[tx.source] || 'فيزا') + ' ← نقدي');
+      if (tx.hasFee) parts.push('فيه عمولة');
+    } else if (tx.kind === 'branch_transfer') {
+      parts.push('بضاعة راحت فرع ' + (BRANCH_LABELS[tx.branch] || tx.branch || ''));
+    } else if (tx.kind === 'branch_collect') {
+      parts.push('من فرع ' + (BRANCH_LABELS[tx.branch] || tx.branch || ''));
+      parts.push('دخل ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
+    } else if (tx.kind === 'withdrawal') {
+      parts.push(tx.category || '');
+      parts.push('من ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
+    } else if (tx.kind === 'deposit') {
+      parts.push(SOURCE_LABELS[tx.source] || tx.source || '');
+    } else if (tx.kind === 'external_profit') {
+      parts.push('الربح بس — البضاعة مش من رأس مال المحل');
+      parts.push('دخل ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
+    }
+    if (tx.note) parts.push(tx.note);
+    return parts.filter(Boolean).join(' • ');
+  }
   if (tx.kind === 'opening') {
     parts.push('بضاعة ' + money(tx.amount));
     if (tx.cashAmount) parts.push('نقدي ' + money(tx.cashAmount));
@@ -1533,7 +1627,7 @@ function renderTransactions() {
         '<button class="btn secondary small" type="button" data-delete="' + esc(tx.id) + '">حذف</button>';
     return '<tr><td>' + esc(tx.date) + '</td>' +
       '<td><span class="' + pillClass + '">' + esc(KIND_LABELS[tx.kind] || tx.kind) + '</span></td>' +
-      '<td><strong>' + formatMoney_(tx.amount) + '</strong></td>' +
+      '<td><strong>' + displayMoney_(tx.amount) + '</strong></td>' +
       '<td>' + esc(txDetail(tx)) + '</td>' +
       '<td style="white-space:nowrap">' + actions + '</td></tr>';
   }).join('');
@@ -1560,7 +1654,7 @@ var NUM_ATTRS = 'inputmode="decimal" step="0.01" min="0"';
 
 function openTxForm(kind, existing) {
   if (!isAdmin()) {
-    showError('حساب المشاهدة فقط يقدر يشوف التقارير، لكن ما يقدرش يسجّل أو يعدّل.');
+    showError('حساب المشاهدة يقدر يشوف بس، لكن ما يقدرش يسجّل أو يعدّل.');
     return;
   }
   var tx = existing || {};
@@ -1756,6 +1850,10 @@ function validateTxLocal(tx, excludeId) {
 }
 
 function exportCsv() {
+  if (isMaskedViewer()) {
+    showError('التصدير مقفول لحساب المشاهدة من غير مبالغ.');
+    return;
+  }
   var header = ['التاريخ', 'النوع', 'المبلغ', 'نقدي', 'فيزا', 'تكلفة البضاعة المباعة',
     'عمولة التحصيل', 'المصدر / طريقة السداد', 'التصنيف', 'ملاحظة',
     'إنستا باي', 'فودافون كاش', 'الفرع', 'عند فرع فيصل', 'عند فرع مصر الجديدة'];
@@ -1831,6 +1929,10 @@ function summaryRows_(cur) {
 }
 
 function printSummary() {
+  if (isMaskedViewer()) {
+    showError('الطباعة مقفولة لحساب المشاهدة من غير مبالغ.');
+    return;
+  }
   var cur = currentSummary_();
   $('print-sheet').innerHTML =
     '<h1>حسابات إكسسوار 01 STORE</h1>' +
@@ -1846,6 +1948,10 @@ function printSummary() {
 }
 
 function exportSummaryCsv() {
+  if (isMaskedViewer()) {
+    showError('التصدير مقفول لحساب المشاهدة من غير مبالغ.');
+    return;
+  }
   var cur = currentSummary_();
   function cell(v) {
     var t = String(v == null ? '' : v);
@@ -2067,6 +2173,8 @@ document.addEventListener('DOMContentLoaded', function () {
     clearCache();
     storeSessionUser();
     applyRoleUi();
+    if ($('print-sheet')) $('print-sheet').innerHTML = '';
+    render();
     if (lastUsername) $('login-username').value = lastUsername;
     setSyncStatus('');
     localStorage.removeItem('accounts01_token');
@@ -2089,16 +2197,17 @@ document.addEventListener('DOMContentLoaded', function () {
     btn.textContent = 'جاري الإضافة...';
     api('createViewer', {
       username: $('viewer-username').value.trim().toLowerCase(),
+      role: $('viewer-role').value,
       password: $('viewer-password').value
     }).then(function (data) {
       state.users = data.users || state.users;
       renderUsers();
       $('viewer-username').value = '';
       $('viewer-password').value = '';
-      showOk('اتعمل يوزر المشاهدة ✓ ادّيله اسم المستخدم والباسورد المؤقت، وهيغيّره أول دخول.');
+      showOk('اتعمل يوزر المشاهدة (' + roleLabel(data.user && data.user.role) + ') ✓ ادّيله اسم المستخدم والباسورد المؤقت، وهيغيّره أول دخول.');
     }).catch(handleAuthError).finally(function () {
       btn.disabled = false;
-      btn.textContent = 'إضافة يوزر مشاهدة فقط';
+      btn.textContent = 'إضافة يوزر مشاهدة';
     });
   });
 
