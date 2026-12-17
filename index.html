@@ -1737,7 +1737,12 @@ function renderDeliveries_(balances) {
       esc(delivery.item || 'تسليم') + '</strong>' +
       (detail ? '<div class="small muted">' + esc(detail) + '</div>' : '') +
       '</div><span class="amount">' + displayMoney_(delivery.remaining) +
-      '</span><span class="small muted">جنيه باقي</span></div>';
+      '</span><span class="small muted">جنيه باقي</span>' +
+      (isAdmin()
+        ? '<button class="btn secondary small" type="button" data-edit-delivery="' +
+          esc(delivery.id) + '">تعديل</button>'
+        : '') +
+      '</div>';
   }).join('');
 }
 
@@ -2554,6 +2559,16 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  $('deliveries-list').addEventListener('click', function (ev) {
+    var deliveryId = ev.target.getAttribute &&
+      ev.target.getAttribute('data-edit-delivery');
+    if (!deliveryId) return;
+    var deliveryTx = state.transactions.filter(function (t) {
+      return t.id === deliveryId && t.kind === 'shop_delivery';
+    })[0];
+    if (deliveryTx) openTxForm('shop_delivery', deliveryTx);
+  });
+
   $('tx-list').addEventListener('click', function (ev) {
     var editId = ev.target.getAttribute && ev.target.getAttribute('data-edit');
     var deleteId = ev.target.getAttribute && ev.target.getAttribute('data-delete');
@@ -2616,6 +2631,28 @@ document.addEventListener('DOMContentLoaded', function () {
       showOk('اتحفظت الحركة ✓');
       // السيرفر بيرجع الحركة المحفوظة، فبنحدّث محلياً من غير getData إضافي.
       if (!applyServerTransaction(data && data.transaction)) return loadData();
+      // لو عدّلنا بند/طرف تسليم عليه تحويلات، التحويلات تتظبط بنفس الاسم.
+      if (id && tx.kind === 'shop_delivery') {
+        var linked = state.transactions.filter(function (t) {
+          return t.kind === 'delivery_to_cash' && t.deliveryId === id &&
+            (t.item !== tx.item || t.party !== tx.party);
+        });
+        return linked.reduce(function (chain, conversion) {
+          return chain.then(function () {
+            var updated = Object.assign({}, conversion, {
+              item: tx.item, party: tx.party
+            });
+            return api('updateTransaction', {
+              id: conversion.id, transaction: updated
+            }).then(function (res) {
+              applyServerTransaction(res && res.transaction);
+            });
+          });
+        }, Promise.resolve()).catch(function () {
+          showError('التسليم اتحفظ، بس اسم البند/الطرف في تحويلاته القديمة ' +
+            'ما اتظبطش. حدّث الصفحة وجرّب التعديل تاني.');
+        });
+      }
     }).catch(function (err) {
       var box = $('tx-error');
       box.textContent = err.message;
