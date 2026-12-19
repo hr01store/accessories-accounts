@@ -217,6 +217,13 @@
   }
   input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
   .hint{font-size:13px;color:var(--muted);font-weight:400;margin-top:5px}
+  .delivery-items{display:grid;gap:8px}
+  .delivery-item-row{display:grid;grid-template-columns:minmax(0,1fr) 128px auto;gap:8px;align-items:center}
+  .delivery-item-row .btn{padding:11px 12px}
+  .delivery-add-item{width:100%;border:2px dashed #1d4ed8;background:#eff6ff;color:#1d4ed8;border-radius:12px;padding:11px;font-weight:800;cursor:pointer}
+  .delivery-total{display:flex;align-items:center;gap:10px;background:#eff6ff;border:1.5px solid #1d4ed8;border-radius:12px;padding:11px 14px}
+  .delivery-total .name{flex:1;font-weight:800;color:#1e3a8a}
+  .delivery-total .amount{font-weight:800;font-size:22px;color:#1d4ed8;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .error{background:var(--danger-soft);color:var(--danger);border:1px solid #fecdca;border-radius:12px;padding:11px 13px;margin:10px 0}
   .notice{background:var(--warn-soft);color:var(--warn);border:1px solid #fedf89;border-radius:12px;padding:11px 13px;margin:10px 0}
@@ -479,7 +486,7 @@
         <button class="action-btn kind-supplier_settle" type="button" data-open-kind="supplier_settle">تسوية من مورد<small>فلوس أو بضاعة بديلة</small></button>
         <button class="action-btn kind-pending_goods" type="button" data-open-kind="pending_goods">بضاعة ما وصلتش<small>مدفوعة وفي الفاتورة ولسه عند التاجر</small></button>
         <button class="action-btn kind-pending_receive" type="button" data-open-kind="pending_receive">استلام من التاجر<small>بضاعة وصلت أو فلوس رجعت</small></button>
-        <button class="action-btn kind-shop_delivery" type="button" data-open-kind="shop_delivery">تسليم جديد<small>بند وإجمالي وطرف / سيلز — بره اليومية</small></button>
+        <button class="action-btn kind-shop_delivery" type="button" data-open-kind="shop_delivery">تسليم جديد<small>بنود بأسعارها وطرف / سيلز — بره اليومية</small></button>
         <button class="action-btn kind-delivery_to_cash" type="button" data-open-kind="delivery_to_cash">تحويل تسليمات للنقدي<small>يدخل يومية يوم التحويل</small></button>
         <button class="action-btn kind-stock_in" type="button" data-open-kind="stock_in">إضافة بضاعة<small>آجل أو مدفوعة</small></button>
         <button class="action-btn kind-withdrawal" type="button" data-open-kind="withdrawal">إخراج فلوس<small>سداد / سلفة / تسليمات</small></button>
@@ -741,7 +748,8 @@ function computeBalances_(transactions) {
   (transactions || []).forEach(function (tx) {
     if (tx.kind !== 'shop_delivery' || !tx.id) return;
     b.deliveries[tx.id] = {
-      id: tx.id, item: tx.item || '', party: tx.party || '',
+      id: tx.id, item: tx.item || '', items: tx.items || [],
+      party: tx.party || '',
       note: tx.note || '', date: tx.date || '',
       total: Number(tx.amount) || 0, converted: 0,
       remaining: Number(tx.amount) || 0
@@ -1861,6 +1869,8 @@ function renderDeliveries_(balances) {
   card.classList.toggle('hidden', !deliveries.length);
   list.innerHTML = deliveries.map(function (delivery) {
     var detail = [
+      (delivery.items || []).length
+        ? 'البنود: ' + deliveryItemsDetail_(delivery.items) : '',
       delivery.party ? 'الطرف / السيلز: ' + delivery.party : '',
       delivery.date ? 'التاريخ: ' + delivery.date : '',
       delivery.note ? 'ملاحظات: ' + delivery.note : '',
@@ -1976,6 +1986,7 @@ function txDetail(tx) {
     if (tx.note) parts.push(tx.note);
     return parts.filter(Boolean).join(' • ');
   }
+  // (تفصيل بنود التسليم بالأسعار تحت في فرع المشاهدة الكاملة)
   if (tx.kind === 'opening') {
     parts.push('بضاعة ' + money(tx.amount));
     if (tx.cashAmount) parts.push('نقدي ' + money(tx.cashAmount));
@@ -2038,6 +2049,9 @@ function txDetail(tx) {
       : 'استرجاع على ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
   } else if (tx.kind === 'shop_delivery') {
     parts.push('البند: ' + (tx.item || ''));
+    if ((tx.items || []).length) {
+      parts.push('البنود: ' + deliveryItemsDetail_(tx.items));
+    }
     parts.push('الطرف / السيلز: ' + (tx.party || ''));
     parts.push('بره يومية المحل لحد ما يتحول للنقدي');
   } else if (tx.kind === 'delivery_to_cash') {
@@ -2063,6 +2077,7 @@ function renderTransactions() {
       var hay = ((tx.note || '') + ' ' + (tx.category || '') + ' ' +
         (tx.supplier || '') + ' ' + (tx.purchaser || '') + ' ' +
         (tx.item || '') + ' ' + (tx.party || '') + ' ' +
+        (tx.items || []).map(function (it) { return it.name || ''; }).join(' ') + ' ' +
         (KIND_LABELS[tx.kind] || '') + ' ' + (BRANCH_LABELS[tx.branch] || '') +
         ' ' + (SOURCE_LABELS[tx.source] || '')).toLowerCase();
       if (hay.indexOf(q) < 0) return false;
@@ -2126,9 +2141,19 @@ function purchaserSuggestions_() {
 function deliveryItemSuggestions_() {
   var seen = {};
   state.transactions.forEach(function (tx) {
-    if (tx.item) seen[tx.item] = true;
+    (tx.items || []).forEach(function (it) {
+      if (it && it.name) seen[it.name] = true;
+    });
+    if (tx.item && !(tx.items || []).length) seen[tx.item] = true;
   });
   return Object.keys(seen).sort();
+}
+function deliveryItemsDetail_(items) {
+  // سطر تفصيلي ببنود التسليم وأسعارها؛ الأسعار null عند المخفي فتتشال.
+  return (items || []).map(function (it) {
+    return it.price === null || it.price === undefined
+      ? it.name : it.name + ' (' + formatMoney_(it.price) + ')';
+  }).join(' + ');
 }
 function deliveryPartySuggestions_() {
   var seen = {};
@@ -2141,6 +2166,52 @@ function datalistHtml_(id, values) {
   return '<datalist id="' + id + '">' + values.map(function (v) {
     return '<option value="' + esc(v) + '"></option>';
   }).join('') + '</datalist>';
+}
+
+function deliveryItemRowHtml_(name, price) {
+  return '<div class="delivery-item-row">' +
+    '<input class="delivery-item-name" type="text" value="' +
+    esc(name || '') + '" placeholder="البند" ' +
+    'list="delivery-item-suggestions" maxlength="120" autocomplete="off">' +
+    '<input class="delivery-item-price" type="number" value="' +
+    esc(price === null || price === undefined ? '' : price) +
+    '" placeholder="السعر" ' + NUM_ATTRS + '>' +
+    '<button class="btn secondary" type="button" ' +
+    'data-remove-delivery-item aria-label="حذف البند">حذف</button></div>';
+}
+function syncDeliveryTotal_() {
+  var total = 0;
+  document.querySelectorAll('.delivery-item-price').forEach(function (el) {
+    total += Number(el.value) || 0;
+  });
+  var box = $('delivery-total');
+  if (box) box.textContent = formatMoney_(Math.round(total * 100) / 100);
+}
+function initDeliveryItems_() {
+  var wrap = $('delivery-items');
+  if (!wrap) return;
+  wrap.addEventListener('input', syncDeliveryTotal_);
+  wrap.addEventListener('click', function (ev) {
+    var btn = ev.target.closest
+      ? ev.target.closest('[data-remove-delivery-item]') : null;
+    if (!btn) return;
+    var rows = wrap.querySelectorAll('.delivery-item-row');
+    if (rows.length <= 1) {
+      // سطر واحد على الأقل: نمسح محتواه بس.
+      rows[0].querySelector('.delivery-item-name').value = '';
+      rows[0].querySelector('.delivery-item-price').value = '';
+    } else {
+      btn.closest('.delivery-item-row').remove();
+    }
+    syncDeliveryTotal_();
+  });
+  $('add-delivery-item').addEventListener('click', function () {
+    wrap.insertAdjacentHTML('beforeend', deliveryItemRowHtml_('', ''));
+    var names = wrap.querySelectorAll('.delivery-item-name');
+    names[names.length - 1].focus();
+    syncDeliveryTotal_();
+  });
+  syncDeliveryTotal_();
 }
 
 function openTxForm(kind, existing) {
@@ -2372,11 +2443,24 @@ function openTxForm(kind, existing) {
     html += '<p class="notice" style="margin:0">التسليم هيقعد في رصيد ' +
       '«تسليمات المحل» بس، ومش هيسمع في يومية المحل ولا النقدي ولا ' +
       'الإجمالي لحد ما تحوّله للنقدي.</p>';
-    html += fieldHtml('f-item', 'البند', 'text', tx.item || '',
-      'list="delivery-item-suggestions" maxlength="120" required autocomplete="off"') +
+    // بنود التسليم: كل سطر بند وجنبه سعره، والإجمالي بيتحسب لوحده.
+    // تسليم قديم من غير بنود يفتح بسطر واحد اسمه البند وسعره الإجمالي.
+    var deliveryRows = (tx.items && tx.items.length)
+      ? tx.items
+      : [{ name: tx.item || '', price: tx.amount || '' }];
+    html += '<div class="field"><span style="display:block;font-weight:600;' +
+      'font-size:14px;margin-bottom:5px">بنود التسليم</span>' +
+      '<div class="delivery-items" id="delivery-items">' +
+      deliveryRows.map(function (it) {
+        return deliveryItemRowHtml_(it.name, it.price);
+      }).join('') +
+      '</div></div>';
+    html += '<button class="delivery-add-item" type="button" ' +
+      'id="add-delivery-item">+ إضافة بند</button>';
+    html += '<div class="delivery-total"><span class="name">' +
+      'الإجمالي بيتحسب لوحده</span><span class="amount" ' +
+      'id="delivery-total">0</span><span class="small muted">جنيه</span></div>' +
       datalistHtml_('delivery-item-suggestions', deliveryItemSuggestions_());
-    html += fieldHtml('f-amount', 'الإجمالي (جنيه)', 'number', tx.amount || '',
-      NUM_ATTRS + ' required');
     html += fieldHtml('f-party', 'الطرف / السيلز', 'text', tx.party || '',
       'list="delivery-party-suggestions" maxlength="120" required autocomplete="off"') +
       datalistHtml_('delivery-party-suggestions', deliveryPartySuggestions_());
@@ -2425,7 +2509,9 @@ function openTxForm(kind, existing) {
   $('tx-modal').classList.remove('hidden');
 
   if (kind === 'sale') syncSaleMode();
-  var first = $('f-amount') || $('f-date');
+  if (kind === 'shop_delivery') initDeliveryItems_();
+  var first = document.querySelector('.delivery-item-name') ||
+    $('f-amount') || $('f-date');
   if (first) setTimeout(function () { first.focus(); }, 50);
 }
 
@@ -2455,7 +2541,7 @@ function readTxForm() {
     branch: '', branchFaisalAmount: 0, branchHeliopolisAmount: 0,
     cost: null, fee: 0,
     source: '', supplier: '', purchaser: '', category: '',
-    item: '', party: '', deliveryId: '',
+    item: '', items: [], party: '', deliveryId: '',
     note: val('f-note').trim()
   };
   if (kind === 'opening') {
@@ -2510,7 +2596,28 @@ function readTxForm() {
     tx.source = val('f-source') || 'received_goods';
     tx.category = tx.source === 'received_goods' ? 'بضاعة وصلت' : 'استرجاع فلوس';
   } else if (kind === 'shop_delivery') {
-    tx.item = val('f-item').trim().replace(/\s+/g, ' ');
+    // سطور البنود: الفاضي خالص يتجاهل، والمكتوب فيه حاجة لازم يكمل.
+    var items = [];
+    document.querySelectorAll('.delivery-item-row').forEach(function (row) {
+      var name = row.querySelector('.delivery-item-name').value
+        .trim().replace(/\s+/g, ' ');
+      var priceText = row.querySelector('.delivery-item-price').value;
+      if (!name && priceText === '') return;
+      if (!name) throw new Error('اكتب اسم البند اللي كتبت سعره.');
+      if (priceText === '' || !(Number(priceText) > 0)) {
+        throw new Error('اكتب سعر بند «' + name + '» أكبر من صفر.');
+      }
+      items.push({ name: name, price: Math.round(Number(priceText) * 100) / 100 });
+    });
+    if (!items.length) throw new Error('اكتب بند واحد على الأقل في التسليم.');
+    if (items.length > 50) {
+      throw new Error('بنود التسليم كتير قوي؛ الحد الأقصى 50 بند في التسليم الواحد.');
+    }
+    tx.items = items;
+    tx.amount = Math.round(items.reduce(function (sum, it) {
+      return sum + it.price;
+    }, 0) * 100) / 100;
+    tx.item = items.map(function (it) { return it.name; }).join(' + ');
     tx.party = val('f-party').trim().replace(/\s+/g, ' ');
   } else if (kind === 'delivery_to_cash') {
     tx.deliveryId = val('f-delivery');
@@ -2571,6 +2678,13 @@ function validateTxLocal(tx, excludeId) {
     }
   }
   if (tx.kind === 'shop_delivery') {
+    if (!(tx.items || []).length) throw new Error('اكتب بند واحد على الأقل في التسليم.');
+    (tx.items || []).forEach(function (it) {
+      if (!it.name) throw new Error('كل بند في التسليم لازم يكون له اسم.');
+      if (!(Number(it.price) > 0)) {
+        throw new Error('سعر بند «' + it.name + '» لازم يكون أكبر من صفر.');
+      }
+    });
     if (!tx.item) throw new Error('اكتب بند التسليم.');
     if (!tx.party) throw new Error('اكتب الطرف أو السيلز صاحب التسليم.');
     if (excludeId) {
@@ -2606,7 +2720,8 @@ function exportCsv() {
   var header = ['التاريخ', 'النوع', 'المبلغ', 'نقدي', 'فيزا', 'تكلفة البضاعة المباعة',
     'عمولة التحصيل', 'المصدر / طريقة السداد', 'التصنيف', 'ملاحظة',
     'إنستا باي', 'فودافون كاش', 'الفرع', 'عند فرع فيصل', 'عند فرع مصر الجديدة',
-    'المورد', 'مسؤول المشتريات', 'البند', 'الطرف / السيلز', 'رقم التسليم المرتبط'];
+    'المورد', 'مسؤول المشتريات', 'البند', 'الطرف / السيلز', 'رقم التسليم المرتبط',
+    'بنود التسليم'];
   function cell(v) {
     var s = String(v == null ? '' : v);
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -2625,7 +2740,10 @@ function exportCsv() {
       BRANCH_LABELS[tx.branch] || tx.branch || '',
       tx.branchFaisalAmount || 0, tx.branchHeliopolisAmount || 0,
       tx.supplier || '', tx.purchaser || '',
-      tx.item || '', tx.party || '', tx.deliveryId || ''
+      tx.item || '', tx.party || '', tx.deliveryId || '',
+      (tx.items || []).map(function (it) {
+        return it.name + ': ' + it.price;
+      }).join(' + ')
     ].map(cell).join(','));
   });
   var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
