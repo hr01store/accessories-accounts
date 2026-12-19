@@ -714,7 +714,7 @@ var KIND_LABELS = {
   outside_receive: 'استلام من بره'
 };
 var SOURCE_LABELS = {
-  credit: 'آجل / من برّه', cash: 'نقدي', cash_drawer: 'نقدي من الدرج', visa: 'فيزا',
+  credit: 'آجل / من برّه', prepaid: 'مدفوعة مسبقاً', cash: 'نقدي', cash_drawer: 'نقدي من الدرج', visa: 'فيزا',
   instapay: 'إنستا باي', vodafone: 'فودافون كاش', goods: 'بضاعة بديلة',
   already_paid: 'مدفوعة قبل كده ومتسجلة', received_goods: 'بضاعة وصلت'
 };
@@ -880,7 +880,9 @@ function computeBalances_(transactions) {
         ? amount : Number(tx.cost) || 0;
     } else if (tx.kind === 'stock_in') {
       b.inventory += amount;
-      if (tx.source && tx.source !== 'credit') b[walletKey_(tx.source)] -= amount;
+      // آجل ومدفوعة مسبقاً: البضاعة تزيد من غير خصم محفظة.
+      if (tx.source && tx.source !== 'credit' && tx.source !== 'prepaid')
+        b[walletKey_(tx.source)] -= amount;
     } else if (tx.kind === 'collect') {
       b[collectSource_(tx)] -= amount;
       b.cash += amount - (Number(tx.fee) || 0);
@@ -1027,12 +1029,14 @@ function validateAgainstBalances_(tx, balances) {
         ' الموجود (' + formatMoney_(balances[withdrawFrom]) + ' جنيه).');
     }
   }
-  if (tx.kind === 'stock_in' && tx.source && tx.source !== 'credit') {
+  if (tx.kind === 'stock_in' && tx.source && tx.source !== 'credit' &&
+      tx.source !== 'prepaid') {
     var paidFrom = walletKey_(tx.source);
     if (amount > balances[paidFrom] + 0.005) {
       throw new Error('تمن البضاعة أكبر من ' + walletBalancePhrase_(paidFrom) +
         ' الموجود (' + formatMoney_(balances[paidFrom]) +
-        ' جنيه). اختار «آجل / من برّه» لو لسه ما اتدفعش.');
+        ' جنيه). اختار «آجل / من برّه» لو لسه ما اتدفعش، ' +
+        'أو «مدفوعة مسبقاً» لو اتدفعت قبل كده ومتسجلة.');
     }
   }
   if (tx.kind === 'branch_collect') {
@@ -1901,7 +1905,8 @@ function summarizePeriod_(transactions, startDate, endDate) {
     externalProfitInstapay: 0, externalProfitVodafone: 0,
     collected: 0, collectedNet: 0, collectedVisa: 0, collectedInstapay: 0,
     collectedVodafone: 0, collectFees: 0, stockIn: 0, stockInCashDrawer: 0,
-    stockInCredit: 0, stockInVisa: 0, stockInInstapay: 0, stockInVodafone: 0,
+    stockInCredit: 0, stockInPrepaid: 0, stockInVisa: 0,
+    stockInInstapay: 0, stockInVodafone: 0,
     deposits: 0, depositsCash: 0, depositsVisa: 0,
     depositsInstapay: 0, depositsVodafone: 0,
     branchTransferred: 0, branchTransferredFaisal: 0, branchTransferredHeliopolis: 0,
@@ -1945,7 +1950,8 @@ function summarizePeriod_(transactions, startDate, endDate) {
       s.collectFees += fee;
     } else if (tx.kind === 'stock_in') {
       s.stockIn += amount;
-      if (tx.source === 'visa') s.stockInVisa += amount;
+      if (tx.source === 'prepaid') s.stockInPrepaid += amount;
+      else if (tx.source === 'visa') s.stockInVisa += amount;
       else if (tx.source === 'instapay') s.stockInInstapay += amount;
       else if (tx.source === 'vodafone') s.stockInVodafone += amount;
       else if (tx.source === 'cash' || tx.source === 'cash_drawer') {
@@ -2256,7 +2262,8 @@ function renderSummary() {
           formatMoney_(s.depositsVodafone), s.deposits) +
     row('#7c3aed', 'إضافة بضاعة',
       isMaskedViewer() ? summaryPresenceDetail_(cur, 'stock_in')
-        : 'آجل / من برّه ' + formatMoney_(s.stockInCredit) +
+        : 'مدفوعة مسبقاً ' + formatMoney_(s.stockInPrepaid) +
+          ' • آجل / من برّه ' + formatMoney_(s.stockInCredit) +
           ' • نقدي من الدرج ' + formatMoney_(s.stockInCashDrawer) +
           ' • فيزا ' + formatMoney_(s.stockInVisa) + ' • إنستا باي ' +
           formatMoney_(s.stockInInstapay) + ' • فودافون كاش ' +
@@ -3091,6 +3098,7 @@ function openTxForm(kind, existing) {
   } else if (kind === 'stock_in') {
     html += fieldHtml('f-amount', 'قيمة البضاعة الجديدة (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
     html += selectHtml('f-source', 'البضاعة دي ظروفها إيه؟', [
+      ['prepaid', 'مدفوعة مسبقاً — اتدفعت قبل كده ومتسجلة، ما تخصمش حاجة'],
       ['credit', 'آجل / من برّه (لسه ما اتدفعش تمنها)'],
       ['cash_drawer', 'اتدفعت نقدي من الدرج'],
       ['visa', 'اتدفعت فيزا'],
@@ -3814,6 +3822,7 @@ function summaryRows_(cur) {
     ['— إضافة إنستا باي', s.depositsInstapay],
     ['— إضافة فودافون كاش', s.depositsVodafone],
     ['إضافة بضاعة', s.stockIn],
+    ['— بضاعة مدفوعة مسبقاً', s.stockInPrepaid],
     ['— بضاعة آجل / من برّه', s.stockInCredit],
     ['— بضاعة نقدي من الدرج', s.stockInCashDrawer],
     ['— بضاعة فيزا', s.stockInVisa],
