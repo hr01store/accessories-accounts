@@ -217,13 +217,17 @@
   }
   input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
   .hint{font-size:13px;color:var(--muted);font-weight:400;margin-top:5px}
-  .delivery-items{display:grid;gap:8px}
-  .delivery-item-row{display:grid;grid-template-columns:minmax(0,1fr) 128px auto;gap:8px;align-items:center}
-  .delivery-item-row .btn{padding:11px 12px}
-  .delivery-add-item{width:100%;border:2px dashed #1d4ed8;background:#eff6ff;color:#1d4ed8;border-radius:12px;padding:11px;font-weight:800;cursor:pointer}
-  .delivery-total{display:flex;align-items:center;gap:10px;background:#eff6ff;border:1.5px solid #1d4ed8;border-radius:12px;padding:11px 14px}
-  .delivery-total .name{flex:1;font-weight:800;color:#1e3a8a}
-  .delivery-total .amount{font-weight:800;font-size:22px;color:#1d4ed8;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .items-rows{display:grid;gap:8px}
+  .item-row{display:grid;grid-template-columns:minmax(0,1fr) 72px 104px 104px auto;gap:7px;align-items:center}
+  .item-row input{padding:11px 9px}
+  .item-row .btn{padding:11px 10px}
+  .item-head{display:grid;grid-template-columns:minmax(0,1fr) 72px 104px 104px auto;gap:7px;font-size:12px;font-weight:700;color:var(--muted)}
+  .item-line-total{background:var(--kind-bg,#f8fafc);border:1.5px solid var(--kind-border,#d0d5dd);border-radius:11px;padding:11px 9px;font-weight:800;color:var(--kind-title,#17202a);direction:ltr;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+  .add-item{width:100%;border:2px dashed var(--kind-accent,#1d4ed8);background:var(--kind-bg,#eff6ff);color:var(--kind-accent,#1d4ed8);border-radius:12px;padding:11px;font-weight:800;cursor:pointer}
+  .items-total{display:flex;align-items:center;gap:10px;background:var(--kind-bg,#eff6ff);border:1.5px solid var(--kind-accent,#1d4ed8);border-radius:12px;padding:11px 14px}
+  .items-total .name{flex:1;font-weight:800;color:var(--kind-title,#1e3a8a)}
+  .items-total .amount{font-weight:800;font-size:22px;color:var(--kind-accent,#1d4ed8);direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media(max-width:480px){.item-row,.item-head{grid-template-columns:minmax(0,1fr) 56px 82px 82px auto}.item-row .btn{padding:11px 7px}}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .error{background:var(--danger-soft);color:var(--danger);border:1px solid #fecdca;border-radius:12px;padding:11px 13px;margin:10px 0}
   .notice{background:var(--warn-soft);color:var(--warn);border:1px solid #fedf89;border-radius:12px;padding:11px 13px;margin:10px 0}
@@ -484,9 +488,9 @@
         <button class="action-btn kind-branch_collect" type="button" data-open-kind="branch_collect">استلام فلوس من فرع<small>فيصل / مصر الجديدة — جزء أو الكل</small></button>
         <button class="action-btn kind-supplier_return" type="button" data-open-kind="supplier_return">مرتجع إلى مورد<small>المورد والقيمة والنوع والمتابع</small></button>
         <button class="action-btn kind-supplier_settle" type="button" data-open-kind="supplier_settle">تسوية من مورد<small>فلوس أو بضاعة بديلة</small></button>
-        <button class="action-btn kind-pending_goods" type="button" data-open-kind="pending_goods">بضاعة ما وصلتش<small>مدفوعة وفي الفاتورة ولسه عند التاجر</small></button>
+        <button class="action-btn kind-pending_goods" type="button" data-open-kind="pending_goods">بضاعة ما وصلتش<small>بنود بالعدد وسعر الوحدة، مدفوعة ولسه عند التاجر</small></button>
         <button class="action-btn kind-pending_receive" type="button" data-open-kind="pending_receive">استلام من التاجر<small>بضاعة وصلت أو فلوس رجعت</small></button>
-        <button class="action-btn kind-shop_delivery" type="button" data-open-kind="shop_delivery">تسليم جديد<small>بنود بأسعارها وطرف / سيلز — بره اليومية</small></button>
+        <button class="action-btn kind-shop_delivery" type="button" data-open-kind="shop_delivery">تسليم جديد<small>بنود بالعدد وسعر الوحدة وطرف / سيلز — بره اليومية</small></button>
         <button class="action-btn kind-delivery_to_cash" type="button" data-open-kind="delivery_to_cash">تحويل تسليمات للنقدي<small>يدخل يومية يوم التحويل</small></button>
         <button class="action-btn kind-stock_in" type="button" data-open-kind="stock_in">إضافة بضاعة<small>آجل أو مدفوعة</small></button>
         <button class="action-btn kind-withdrawal" type="button" data-open-kind="withdrawal">إخراج فلوس<small>سداد / سلفة / تسليمات</small></button>
@@ -731,7 +735,8 @@ function pendingEntry_(balances, tx) {
   if (!name) return null;
   if (!balances.pendingMerchants[name]) {
     balances.pendingMerchants[name] = {
-      name: name, balance: 0, item: '', note: '', lastDate: '', hasGoods: false
+      name: name, balance: 0, item: '', items: [], note: '', lastDate: '',
+      hasGoods: false
     };
   }
   return balances.pendingMerchants[name];
@@ -832,6 +837,7 @@ function computeBalances_(transactions) {
         pendingWith.balance += amount;
         pendingWith.hasGoods = true;
         if (tx.item) pendingWith.item = tx.item;
+        if ((tx.items || []).length) pendingWith.items = tx.items;
         if (tx.note) pendingWith.note = tx.note;
         pendingWith.lastDate = tx.date || pendingWith.lastDate;
       }
@@ -1841,7 +1847,9 @@ function renderPending_(balances) {
   card.classList.toggle('hidden', !merchants.length);
   list.innerHTML = merchants.map(function (merchant) {
     var detail = [
-      merchant.item ? 'البند: ' + merchant.item : '',
+      (merchant.items || []).length
+        ? 'البنود: ' + itemsDetail_(merchant.items)
+        : merchant.item ? 'البند: ' + merchant.item : '',
       merchant.note ? 'ملاحظات: ' + merchant.note : '',
       merchant.lastDate ? 'آخر حركة: ' + merchant.lastDate : ''
     ].filter(Boolean).join(' • ');
@@ -1870,7 +1878,7 @@ function renderDeliveries_(balances) {
   list.innerHTML = deliveries.map(function (delivery) {
     var detail = [
       (delivery.items || []).length
-        ? 'البنود: ' + deliveryItemsDetail_(delivery.items) : '',
+        ? 'البنود: ' + itemsDetail_(delivery.items) : '',
       delivery.party ? 'الطرف / السيلز: ' + delivery.party : '',
       delivery.date ? 'التاريخ: ' + delivery.date : '',
       delivery.note ? 'ملاحظات: ' + delivery.note : '',
@@ -1967,7 +1975,9 @@ function txDetail(tx) {
       if (tx.purchaser) parts.push('متابع المشتريات: ' + tx.purchaser);
     } else if (tx.kind === 'pending_goods') {
       parts.push('التاجر: ' + (tx.supplier || ''));
-      if (tx.item) parts.push('البند: ' + tx.item);
+      if ((tx.items || []).length) {
+        parts.push('البنود: ' + itemsDetail_(tx.items));
+      } else if (tx.item) parts.push('البند: ' + tx.item);
       parts.push(SOURCE_LABELS[tx.source] || tx.source || '');
     } else if (tx.kind === 'pending_receive') {
       parts.push('التاجر: ' + (tx.supplier || ''));
@@ -1976,6 +1986,9 @@ function txDetail(tx) {
         : 'استرجاع على ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
     } else if (tx.kind === 'shop_delivery') {
       parts.push('البند: ' + (tx.item || ''));
+      if ((tx.items || []).length) {
+        parts.push('البنود: ' + itemsDetail_(tx.items));
+      }
       parts.push('الطرف / السيلز: ' + (tx.party || ''));
       parts.push('بره يومية المحل لحد ما يتحول للنقدي');
     } else if (tx.kind === 'delivery_to_cash') {
@@ -1986,7 +1999,7 @@ function txDetail(tx) {
     if (tx.note) parts.push(tx.note);
     return parts.filter(Boolean).join(' • ');
   }
-  // (تفصيل بنود التسليم بالأسعار تحت في فرع المشاهدة الكاملة)
+  // (تفصيل البنود بالعدد والأسعار تحت في فرع المشاهدة الكاملة)
   if (tx.kind === 'opening') {
     parts.push('بضاعة ' + money(tx.amount));
     if (tx.cashAmount) parts.push('نقدي ' + money(tx.cashAmount));
@@ -2040,7 +2053,9 @@ function txDetail(tx) {
     if (tx.purchaser) parts.push('متابع المشتريات: ' + tx.purchaser);
     } else if (tx.kind === 'pending_goods') {
     parts.push('التاجر: ' + (tx.supplier || ''));
-    if (tx.item) parts.push('البند: ' + tx.item);
+    if ((tx.items || []).length) {
+      parts.push('البنود: ' + itemsDetail_(tx.items));
+    } else if (tx.item) parts.push('البند: ' + tx.item);
     parts.push(SOURCE_LABELS[tx.source] || tx.source || '');
   } else if (tx.kind === 'pending_receive') {
     parts.push('التاجر: ' + (tx.supplier || ''));
@@ -2050,7 +2065,7 @@ function txDetail(tx) {
   } else if (tx.kind === 'shop_delivery') {
     parts.push('البند: ' + (tx.item || ''));
     if ((tx.items || []).length) {
-      parts.push('البنود: ' + deliveryItemsDetail_(tx.items));
+      parts.push('البنود: ' + itemsDetail_(tx.items));
     }
     parts.push('الطرف / السيلز: ' + (tx.party || ''));
     parts.push('بره يومية المحل لحد ما يتحول للنقدي');
@@ -2138,7 +2153,7 @@ function purchaserSuggestions_() {
   });
   return Object.keys(seen).sort();
 }
-function deliveryItemSuggestions_() {
+function itemSuggestions_() {
   var seen = {};
   state.transactions.forEach(function (tx) {
     (tx.items || []).forEach(function (it) {
@@ -2148,11 +2163,20 @@ function deliveryItemSuggestions_() {
   });
   return Object.keys(seen).sort();
 }
-function deliveryItemsDetail_(items) {
-  // سطر تفصيلي ببنود التسليم وأسعارها؛ الأسعار null عند المخفي فتتشال.
+function formatQty_(qty) {
+  var n = Number(qty);
+  if (!isFinite(n)) return '1';
+  return String(Math.round(n * 1000) / 1000);
+}
+function itemsDetail_(items) {
+  // سطر تفصيلي بالبنود: الاسم والعدد، وسعر الوحدة وإجمالي البند
+  // لما الأسعار ظاهرة؛ عند المخفي السعر null فيبان الاسم والعدد بس.
   return (items || []).map(function (it) {
-    return it.price === null || it.price === undefined
-      ? it.name : it.name + ' (' + formatMoney_(it.price) + ')';
+    var qty = it.qty === null || it.qty === undefined ? 1 : it.qty;
+    var base = it.name + ' ×' + formatQty_(qty);
+    if (it.price === null || it.price === undefined) return base;
+    return base + ' بسعر ' + formatMoney_(it.price) + ' = ' +
+      formatMoney_(Math.round(qty * it.price * 100) / 100);
   }).join(' + ');
 }
 function deliveryPartySuggestions_() {
@@ -2168,50 +2192,114 @@ function datalistHtml_(id, values) {
   }).join('') + '</datalist>';
 }
 
-function deliveryItemRowHtml_(name, price) {
-  return '<div class="delivery-item-row">' +
-    '<input class="delivery-item-name" type="text" value="' +
+function itemRowHtml_(name, qty, price) {
+  return '<div class="item-row">' +
+    '<input class="item-name" type="text" value="' +
     esc(name || '') + '" placeholder="البند" ' +
-    'list="delivery-item-suggestions" maxlength="120" autocomplete="off">' +
-    '<input class="delivery-item-price" type="number" value="' +
+    'list="item-suggestions" maxlength="120" autocomplete="off">' +
+    '<input class="item-qty" type="number" value="' +
+    esc(qty === null || qty === undefined ? 1 : qty) +
+    '" placeholder="العدد" aria-label="العدد" ' + NUM_ATTRS + '>' +
+    '<input class="item-price" type="number" value="' +
     esc(price === null || price === undefined ? '' : price) +
-    '" placeholder="السعر" ' + NUM_ATTRS + '>' +
+    '" placeholder="سعر الوحدة" aria-label="سعر الوحدة" ' + NUM_ATTRS + '>' +
+    '<span class="item-line-total">0</span>' +
     '<button class="btn secondary" type="button" ' +
-    'data-remove-delivery-item aria-label="حذف البند">حذف</button></div>';
+    'data-remove-item aria-label="حذف البند">حذف</button></div>';
 }
-function syncDeliveryTotal_() {
+function itemsSectionHtml_(label, rows) {
+  // سطور بنود: بند وعدد وسعر وحدة وإجمالي بند محسوب، والإجمالي
+  // العام بيتحسب لوحده من مجموع (العدد × سعر الوحدة).
+  return '<div class="field"><span style="display:block;font-weight:600;' +
+    'font-size:14px;margin-bottom:5px">' + label + '</span>' +
+    '<div class="item-head"><span>البند</span><span>العدد</span>' +
+    '<span>سعر الوحدة</span><span>إجمالي البند</span><span></span></div>' +
+    '<div class="items-rows" id="items-rows">' +
+    rows.map(function (it) {
+      return itemRowHtml_(it.name,
+        it.qty === null || it.qty === undefined ? 1 : it.qty, it.price);
+    }).join('') +
+    '</div></div>' +
+    '<button class="add-item" type="button" id="add-item">+ إضافة بند</button>' +
+    '<div class="items-total"><span class="name">' +
+    'الإجمالي بيتحسب لوحده</span><span class="amount" ' +
+    'id="items-total">0</span><span class="small muted">جنيه</span></div>' +
+    datalistHtml_('item-suggestions', itemSuggestions_());
+}
+function syncItemsTotal_() {
   var total = 0;
-  document.querySelectorAll('.delivery-item-price').forEach(function (el) {
-    total += Number(el.value) || 0;
+  document.querySelectorAll('.item-row').forEach(function (row) {
+    var qty = Number(row.querySelector('.item-qty').value) || 0;
+    var price = Number(row.querySelector('.item-price').value) || 0;
+    var line = Math.round(qty * price * 100) / 100;
+    row.querySelector('.item-line-total').textContent = formatMoney_(line);
+    total += line;
   });
-  var box = $('delivery-total');
+  var box = $('items-total');
   if (box) box.textContent = formatMoney_(Math.round(total * 100) / 100);
 }
-function initDeliveryItems_() {
-  var wrap = $('delivery-items');
+function initItems_() {
+  var wrap = $('items-rows');
   if (!wrap) return;
-  wrap.addEventListener('input', syncDeliveryTotal_);
+  wrap.addEventListener('input', syncItemsTotal_);
   wrap.addEventListener('click', function (ev) {
     var btn = ev.target.closest
-      ? ev.target.closest('[data-remove-delivery-item]') : null;
+      ? ev.target.closest('[data-remove-item]') : null;
     if (!btn) return;
-    var rows = wrap.querySelectorAll('.delivery-item-row');
+    var rows = wrap.querySelectorAll('.item-row');
     if (rows.length <= 1) {
-      // سطر واحد على الأقل: نمسح محتواه بس.
-      rows[0].querySelector('.delivery-item-name').value = '';
-      rows[0].querySelector('.delivery-item-price').value = '';
+      // سطر واحد على الأقل: نمسح محتواه بس والعدد يرجع 1.
+      rows[0].querySelector('.item-name').value = '';
+      rows[0].querySelector('.item-qty').value = '1';
+      rows[0].querySelector('.item-price').value = '';
     } else {
-      btn.closest('.delivery-item-row').remove();
+      btn.closest('.item-row').remove();
     }
-    syncDeliveryTotal_();
+    syncItemsTotal_();
   });
-  $('add-delivery-item').addEventListener('click', function () {
-    wrap.insertAdjacentHTML('beforeend', deliveryItemRowHtml_('', ''));
-    var names = wrap.querySelectorAll('.delivery-item-name');
+  $('add-item').addEventListener('click', function () {
+    wrap.insertAdjacentHTML('beforeend', itemRowHtml_('', 1, ''));
+    var names = wrap.querySelectorAll('.item-name');
     names[names.length - 1].focus();
-    syncDeliveryTotal_();
+    syncItemsTotal_();
   });
-  syncDeliveryTotal_();
+  syncItemsTotal_();
+}
+function readItems_(label) {
+  // سطور البنود: الفاضي خالص يتجاهل، والمكتوب فيه حاجة لازم يكمل
+  // اسم وعدد وسعر وحدة أكبر من صفر.
+  var items = [];
+  document.querySelectorAll('.item-row').forEach(function (row) {
+    var name = row.querySelector('.item-name').value
+      .trim().replace(/\s+/g, ' ');
+    var qtyText = row.querySelector('.item-qty').value;
+    var priceText = row.querySelector('.item-price').value;
+    if (!name && priceText === '' &&
+        (qtyText === '' || Number(qtyText) === 1)) return;
+    if (!name) throw new Error('اكتب اسم البند اللي كتبت عدده أو سعره.');
+    if (qtyText === '' || !(Number(qtyText) > 0)) {
+      throw new Error('اكتب عدد بند «' + name + '» أكبر من صفر.');
+    }
+    if (priceText === '' || !(Number(priceText) > 0)) {
+      throw new Error('اكتب سعر وحدة بند «' + name + '» أكبر من صفر.');
+    }
+    items.push({
+      name: name, qty: Number(qtyText),
+      price: Math.round(Number(priceText) * 100) / 100
+    });
+  });
+  if (!items.length) throw new Error('اكتب بند واحد على الأقل في ' + label + '.');
+  if (items.length > 50) {
+    throw new Error('بنود ' + label + ' كتير قوي؛ الحد الأقصى 50 بند في الحركة الواحدة.');
+  }
+  return items;
+}
+function applyItems_(tx, label) {
+  tx.items = readItems_(label);
+  tx.amount = Math.round(tx.items.reduce(function (sum, it) {
+    return sum + Math.round(it.qty * it.price * 100) / 100;
+  }, 0) * 100) / 100;
+  tx.item = tx.items.map(function (it) { return it.name; }).join(' + ');
 }
 
 function openTxForm(kind, existing) {
@@ -2396,11 +2484,13 @@ function openTxForm(kind, existing) {
       'list="supplier-suggestions" maxlength="120" required autocomplete="off"',
       'اكتب اسم جديد أو اختار من التجار/الموردين اللي اتسجلوا قبل كده.') +
       datalistHtml_('supplier-suggestions', supplierSuggestions_());
-    html += fieldHtml('f-amount', 'قيمة البضاعة اللي ما وصلتش (جنيه)', 'number',
-      tx.amount || '', NUM_ATTRS + ' required');
-    html += fieldHtml('f-item', 'البند (اختياري)', 'text', tx.item || '',
-      'list="delivery-item-suggestions" maxlength="120" autocomplete="off"') +
-      datalistHtml_('delivery-item-suggestions', deliveryItemSuggestions_());
+    // بنود البضاعة: كل سطر بند وعدد وسعر وحدة، والإجمالي بيتحسب
+    // لوحده. بضاعة قديمة من غير بنود تفتح بسطر واحد: الاسم هو
+    // البند القديم أو فاضي، العدد 1، وسعر الوحدة هو القيمة.
+    var pendingRows = (tx.items && tx.items.length)
+      ? tx.items
+      : [{ name: tx.item || '', qty: 1, price: tx.amount || '' }];
+    html += itemsSectionHtml_('بنود البضاعة', pendingRows);
     html += selectHtml('f-source', 'اتدفعت إزاي؟', [
       ['already_paid', 'مدفوعة قبل كده ومتسجلة — ما تخصمش حاجة'],
       ['cash', 'اتدفعت نقدي دلوقتي'],
@@ -2443,24 +2533,13 @@ function openTxForm(kind, existing) {
     html += '<p class="notice" style="margin:0">التسليم هيقعد في رصيد ' +
       '«تسليمات المحل» بس، ومش هيسمع في يومية المحل ولا النقدي ولا ' +
       'الإجمالي لحد ما تحوّله للنقدي.</p>';
-    // بنود التسليم: كل سطر بند وجنبه سعره، والإجمالي بيتحسب لوحده.
-    // تسليم قديم من غير بنود يفتح بسطر واحد اسمه البند وسعره الإجمالي.
+    // بنود التسليم: كل سطر بند وعدد وسعر وحدة، والإجمالي بيتحسب
+    // لوحده. تسليم قديم من غير بنود يفتح بسطر واحد اسمه البند
+    // والعدد 1 وسعر الوحدة هو الإجمالي.
     var deliveryRows = (tx.items && tx.items.length)
       ? tx.items
-      : [{ name: tx.item || '', price: tx.amount || '' }];
-    html += '<div class="field"><span style="display:block;font-weight:600;' +
-      'font-size:14px;margin-bottom:5px">بنود التسليم</span>' +
-      '<div class="delivery-items" id="delivery-items">' +
-      deliveryRows.map(function (it) {
-        return deliveryItemRowHtml_(it.name, it.price);
-      }).join('') +
-      '</div></div>';
-    html += '<button class="delivery-add-item" type="button" ' +
-      'id="add-delivery-item">+ إضافة بند</button>';
-    html += '<div class="delivery-total"><span class="name">' +
-      'الإجمالي بيتحسب لوحده</span><span class="amount" ' +
-      'id="delivery-total">0</span><span class="small muted">جنيه</span></div>' +
-      datalistHtml_('delivery-item-suggestions', deliveryItemSuggestions_());
+      : [{ name: tx.item || '', qty: 1, price: tx.amount || '' }];
+    html += itemsSectionHtml_('بنود التسليم', deliveryRows);
     html += fieldHtml('f-party', 'الطرف / السيلز', 'text', tx.party || '',
       'list="delivery-party-suggestions" maxlength="120" required autocomplete="off"') +
       datalistHtml_('delivery-party-suggestions', deliveryPartySuggestions_());
@@ -2509,8 +2588,8 @@ function openTxForm(kind, existing) {
   $('tx-modal').classList.remove('hidden');
 
   if (kind === 'sale') syncSaleMode();
-  if (kind === 'shop_delivery') initDeliveryItems_();
-  var first = document.querySelector('.delivery-item-name') ||
+  if (kind === 'shop_delivery' || kind === 'pending_goods') initItems_();
+  var first = document.querySelector('.item-name') ||
     $('f-amount') || $('f-date');
   if (first) setTimeout(function () { first.focus(); }, 50);
 }
@@ -2589,35 +2668,14 @@ function readTxForm() {
     tx.category = tx.source === 'goods' ? 'استلام بضاعة بديلة' : 'استلام فلوس';
   } else if (kind === 'pending_goods') {
     tx.supplier = val('f-supplier').trim().replace(/\s+/g, ' ');
-    tx.item = val('f-item').trim().replace(/\s+/g, ' ');
+    applyItems_(tx, 'البضاعة اللي ما وصلتش');
     tx.source = val('f-source') || 'already_paid';
   } else if (kind === 'pending_receive') {
     tx.supplier = val('f-supplier').trim().replace(/\s+/g, ' ');
     tx.source = val('f-source') || 'received_goods';
     tx.category = tx.source === 'received_goods' ? 'بضاعة وصلت' : 'استرجاع فلوس';
   } else if (kind === 'shop_delivery') {
-    // سطور البنود: الفاضي خالص يتجاهل، والمكتوب فيه حاجة لازم يكمل.
-    var items = [];
-    document.querySelectorAll('.delivery-item-row').forEach(function (row) {
-      var name = row.querySelector('.delivery-item-name').value
-        .trim().replace(/\s+/g, ' ');
-      var priceText = row.querySelector('.delivery-item-price').value;
-      if (!name && priceText === '') return;
-      if (!name) throw new Error('اكتب اسم البند اللي كتبت سعره.');
-      if (priceText === '' || !(Number(priceText) > 0)) {
-        throw new Error('اكتب سعر بند «' + name + '» أكبر من صفر.');
-      }
-      items.push({ name: name, price: Math.round(Number(priceText) * 100) / 100 });
-    });
-    if (!items.length) throw new Error('اكتب بند واحد على الأقل في التسليم.');
-    if (items.length > 50) {
-      throw new Error('بنود التسليم كتير قوي؛ الحد الأقصى 50 بند في التسليم الواحد.');
-    }
-    tx.items = items;
-    tx.amount = Math.round(items.reduce(function (sum, it) {
-      return sum + it.price;
-    }, 0) * 100) / 100;
-    tx.item = items.map(function (it) { return it.name; }).join(' + ');
+    applyItems_(tx, 'التسليم');
     tx.party = val('f-party').trim().replace(/\s+/g, ' ');
   } else if (kind === 'delivery_to_cash') {
     tx.deliveryId = val('f-delivery');
@@ -2631,6 +2689,24 @@ function readTxForm() {
   return tx;
 }
 
+function validateItemsLocal_(tx, label) {
+  if (!(tx.items || []).length) {
+    throw new Error('اكتب بند واحد على الأقل في ' + label + '.');
+  }
+  if (tx.items.length > 50) {
+    throw new Error('بنود ' + label + ' كتير قوي؛ الحد الأقصى 50 بند في الحركة الواحدة.');
+  }
+  (tx.items || []).forEach(function (it) {
+    if (!it.name) throw new Error('كل بند في ' + label + ' لازم يكون له اسم.');
+    var qty = it.qty === null || it.qty === undefined ? 1 : Number(it.qty);
+    if (!(qty > 0)) {
+      throw new Error('عدد بند «' + it.name + '» لازم يكون أكبر من صفر.');
+    }
+    if (!(Number(it.price) > 0)) {
+      throw new Error('سعر وحدة بند «' + it.name + '» لازم يكون أكبر من صفر.');
+    }
+  });
+}
 function validateTxLocal(tx, excludeId) {
   if (!(tx.amount >= 0) || (tx.kind !== 'opening' && tx.amount <= 0)) {
     throw new Error('المبلغ لازم يكون أكبر من صفر.');
@@ -2664,6 +2740,7 @@ function validateTxLocal(tx, excludeId) {
     }
   }
   if (tx.kind === 'pending_goods') {
+    validateItemsLocal_(tx, 'البضاعة اللي ما وصلتش');
     if (!tx.supplier) throw new Error('اكتب اسم التاجر اللي البضاعة عنده.');
     if (['already_paid', 'cash', 'visa', 'instapay', 'vodafone']
         .indexOf(tx.source) < 0) {
@@ -2678,13 +2755,7 @@ function validateTxLocal(tx, excludeId) {
     }
   }
   if (tx.kind === 'shop_delivery') {
-    if (!(tx.items || []).length) throw new Error('اكتب بند واحد على الأقل في التسليم.');
-    (tx.items || []).forEach(function (it) {
-      if (!it.name) throw new Error('كل بند في التسليم لازم يكون له اسم.');
-      if (!(Number(it.price) > 0)) {
-        throw new Error('سعر بند «' + it.name + '» لازم يكون أكبر من صفر.');
-      }
-    });
+    validateItemsLocal_(tx, 'التسليم');
     if (!tx.item) throw new Error('اكتب بند التسليم.');
     if (!tx.party) throw new Error('اكتب الطرف أو السيلز صاحب التسليم.');
     if (excludeId) {
@@ -2721,7 +2792,7 @@ function exportCsv() {
     'عمولة التحصيل', 'المصدر / طريقة السداد', 'التصنيف', 'ملاحظة',
     'إنستا باي', 'فودافون كاش', 'الفرع', 'عند فرع فيصل', 'عند فرع مصر الجديدة',
     'المورد', 'مسؤول المشتريات', 'البند', 'الطرف / السيلز', 'رقم التسليم المرتبط',
-    'بنود التسليم'];
+    'البنود'];
   function cell(v) {
     var s = String(v == null ? '' : v);
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -2742,7 +2813,9 @@ function exportCsv() {
       tx.supplier || '', tx.purchaser || '',
       tx.item || '', tx.party || '', tx.deliveryId || '',
       (tx.items || []).map(function (it) {
-        return it.name + ': ' + it.price;
+        var qty = it.qty === null || it.qty === undefined ? 1 : it.qty;
+        return it.name + ' ×' + formatQty_(qty) + ' بسعر ' + it.price +
+          ' = ' + (Math.round(qty * it.price * 100) / 100);
       }).join(' + ')
     ].map(cell).join(','));
   });
