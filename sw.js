@@ -4,7 +4,7 @@
  * ممنوع تكاش ردود Apps Script API أو أي بيانات حسابات هنا؛
  * البيانات بتتخزن في localStorage من الواجهة بعد تسجيل الدخول.
  */
-var CACHE_NAME = 'accounts01-static-v18';
+var CACHE_NAME = 'accounts01-static-v19';
 // التحميل المسبق للملفات الخفيفة بس؛ logo.png البديل وicon-512
 // بيتكاشوا عند الطلب عشان ما يزحموش أول فتح.
 var STATIC_FILES = [
@@ -31,7 +31,19 @@ self.addEventListener('activate', function (event) {
         return key === CACHE_NAME ? null : caches.delete(key);
       }));
     }).then(function () { return self.clients.claim(); })
+      .then(function () { return self.clients.matchAll({ type: 'window' }); })
+      .then(function (clients) {
+        // تنبيه الصفحات المفتوحة إن فيه نسخة جديدة؛ الواجهة بتعرض بانر
+        // تحديث وما بتعملش reload لوحدها عشان فورم مفتوح ما يضيعش.
+        clients.forEach(function (client) {
+          client.postMessage({ type: 'accounts01-sw-updated', cache: CACHE_NAME });
+        });
+      })
   );
+});
+
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 function isStaticFile(url) {
