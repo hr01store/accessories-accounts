@@ -479,7 +479,7 @@
       <div class="balance branch-owed"><div class="label">للفروع عندي</div><div class="value" id="bal-branch-owed">0</div><div class="unit" id="bal-branch-owed-detail">جنيه — بضاعة من الفرع لسه ما اتسددتش</div></div>
       <div class="balance suppliers"><div class="label">عند الموردين</div><div class="value" id="bal-suppliers">0</div><div class="unit">جنيه — مرتجعات لسه ما اتسوّتش</div></div>
       <div class="balance pending"><div class="label">بضاعة لسه ما وصلتش</div><div class="value" id="bal-pending">0</div><div class="unit">جنيه — مدفوعة ولسه عند التجار</div></div>
-      <div class="balance deliveries"><div class="label">تسليمات المحل</div><div class="value" id="bal-deliveries">0</div><div class="unit">جنيه — لسه ما اتحولتش للنقدي وبره الإجمالي</div></div>
+      <div class="balance deliveries"><div class="label">تسليمات المحل</div><div class="value" id="bal-deliveries">0</div><div class="unit">جنيه — لسه ما اتحولتش وبره الإجمالي</div></div>
       <div class="balance outside"><div class="label">فلوسي بره</div><div class="value" id="bal-outside">0</div><div class="unit" id="bal-outside-detail">جنيه — سلف وتسليمات بره الإجمالي</div></div>
       <div class="balance total"><div class="label">الإجمالي</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + محافظ + فروع + موردين + بضاعة ما وصلتش − للفروع عندي</div></div>
     </section>
@@ -496,7 +496,7 @@
     </section>
 
     <section id="deliveries-card" class="card hidden">
-      <h2>تسليمات المحل اللي لسه بره النقدي</h2>
+      <h2>تسليمات المحل اللي لسه ما اتحولتش</h2>
       <div id="deliveries-list" class="delivery-list"></div>
     </section>
 
@@ -527,7 +527,7 @@
         <button class="action-btn kind-pending_goods" type="button" data-open-kind="pending_goods">بضاعة ما وصلتش<small>بنود بالعدد وسعر الوحدة، مدفوعة ولسه عند التاجر</small></button>
         <button class="action-btn kind-pending_receive" type="button" data-open-kind="pending_receive">استلام من التاجر<small>بضاعة وصلت أو فلوس رجعت</small></button>
         <button class="action-btn kind-shop_delivery" type="button" data-open-kind="shop_delivery">تسليم جديد<small>بنود بالعدد وسعر الوحدة وطرف / سيلز — بره اليومية</small></button>
-        <button class="action-btn kind-delivery_to_cash" type="button" data-open-kind="delivery_to_cash">تحويل تسليمات للنقدي<small>يدخل يومية يوم التحويل</small></button>
+        <button class="action-btn kind-delivery_to_cash" type="button" data-open-kind="delivery_to_cash">تحويل تسليمات<small>نقدي / فيزا / إنستا باي / فودافون كاش</small></button>
         <button class="action-btn kind-stock_in" type="button" data-open-kind="stock_in">إضافة بضاعة<small>آجل أو مدفوعة</small></button>
         <button class="action-btn kind-withdrawal" type="button" data-open-kind="withdrawal">إخراج فلوس<small>سداد / سلفة / تسليمات</small></button>
         <button class="action-btn kind-outside_receive" type="button" data-open-kind="outside_receive">استلام من بره<small>رجوع سلفة أو تسليمات — تسوية جزئية أو كلية</small></button>
@@ -635,7 +635,7 @@
             <option value="supplier_settle">تسوية من مورد</option>
             <option value="sale_return">مرتجع مبيعات</option>
             <option value="shop_delivery">تسليم للمحل</option>
-            <option value="delivery_to_cash">تحويل تسليمات للنقدي</option>
+            <option value="delivery_to_cash">تحويل تسليمات</option>
             <option value="pending_goods">بضاعة لسه ما وصلتش</option>
             <option value="pending_receive">استلام من التاجر</option>
             <option value="withdrawal">إخراج فلوس</option>
@@ -718,7 +718,7 @@ var KIND_LABELS = {
   branch_transfer: 'تحويل بضاعة لفرع', branch_collect: 'استلام فلوس من فرع',
   supplier_return: 'مرتجع إلى مورد', supplier_settle: 'تسوية من مورد',
   sale_return: 'مرتجع مبيعات', shop_delivery: 'تسليم للمحل',
-  delivery_to_cash: 'تحويل تسليمات للنقدي',
+  delivery_to_cash: 'تحويل تسليمات',
   pending_goods: 'بضاعة لسه ما وصلتش', pending_receive: 'استلام من التاجر',
   outside_receive: 'استلام من بره',
   branch_receive: 'استلام بضاعة من فرع', branch_pay: 'سداد لفرع'
@@ -1049,9 +1049,11 @@ function computeBalances_(transactions) {
       // تسليم للمحل: رصيد تسليمات منفصل بس، بره البضاعة والنقدي والإجمالي.
       b.deliveriesTotal += amount;
     } else if (tx.kind === 'delivery_to_cash') {
-      // التحويل بس هو اللي يدخل النقدي ويومية يوم التحويل.
+      // التحويل بس هو اللي يدخل المحفظة المختارة ويومية يوم التحويل.
+      // مصدر فاضي/قديم = نقدي (walletKey_)، والتسليم نفسه بره الإجمالي
+      // لحد التحويل، فالتحويل بيدخل الإجمالي زي ما كان نقدياً بالظبط.
       b.deliveriesTotal -= amount;
-      b.cash += amount;
+      b[walletKey_(tx.source)] += amount;
       var delivery = b.deliveries[tx.deliveryId];
       if (delivery) {
         delivery.converted += amount;
@@ -1172,7 +1174,7 @@ function validateAgainstBalances_(tx, balances) {
   if (tx.kind === 'delivery_to_cash') {
     var delivery = (balances.deliveries || {})[tx.deliveryId];
     if (!delivery) {
-      throw new Error('اختار تسليم موجود لسه ما اتحولش كله للنقدي.');
+      throw new Error('اختار تسليم موجود لسه ما اتحولش كله.');
     }
     if (amount > delivery.remaining + 0.005) {
       throw new Error('مبلغ التحويل أكبر من باقي التسليم «' +
@@ -2004,6 +2006,8 @@ function summarizePeriod_(transactions, startDate, endDate) {
     salesReturns: 0, salesReturnsCash: 0, salesReturnsVisa: 0,
     salesReturnsInstapay: 0, salesReturnsVodafone: 0, netSales: 0,
     supplierReturns: 0, supplierSettlements: 0, deliveriesToCash: 0,
+    deliveriesConvertedCash: 0, deliveriesConvertedVisa: 0,
+    deliveriesConvertedInstapay: 0, deliveriesConvertedVodafone: 0,
     supplierSettlementsCash: 0, supplierSettlementsGoods: 0,
     supplierSettlementsVisa: 0, supplierSettlementsInstapay: 0,
     supplierSettlementsVodafone: 0,
@@ -2121,8 +2125,15 @@ function summarizePeriod_(transactions, startDate, endDate) {
         if (walletKey_(tx.source) === 'cash') s.pendingReceivedCash += amount;
       }
     } else if (tx.kind === 'delivery_to_cash') {
-      // التسليم نفسه ما بيظهرش في اليومية؛ التحويل للنقدي بس هو اللي يسمع.
+      // التسليم نفسه ما بيظهرش في اليومية؛ التحويل بس هو اللي يسمع
+      // في يومية يوم التحويل، متقسم حسب طريقة الدفع (قديم/فاضي = نقدي).
       s.deliveriesToCash += amount;
+      if (walletKey_(tx.source) === 'visa') s.deliveriesConvertedVisa += amount;
+      else if (walletKey_(tx.source) === 'instapay') {
+        s.deliveriesConvertedInstapay += amount;
+      } else if (walletKey_(tx.source) === 'vodafone') {
+        s.deliveriesConvertedVodafone += amount;
+      } else s.deliveriesConvertedCash += amount;
     } else if (tx.kind === 'withdrawal') {
       s.withdrawalsTotal += amount;
       if (walletKey_(tx.source) === 'cash') s.withdrawalsCash += amount;
@@ -2147,7 +2158,7 @@ function summarizePeriod_(transactions, startDate, endDate) {
   s.netSales = s.salesTotal - s.salesReturns;
   s.netDrawer = s.salesCash - s.salesReturnsCash + s.externalProfitCash +
     s.collectedNet + s.branchCollectedCash + s.supplierSettlementsCash +
-    s.deliveriesToCash + s.pendingReceivedCash - s.pendingGoodsCashPaid +
+    s.deliveriesConvertedCash + s.pendingReceivedCash - s.pendingGoodsCashPaid +
     s.outsideReceivedCash +
     s.depositsCash - s.withdrawalsCash - s.stockInCashDrawer -
     s.branchReceivedPaidCash - s.branchPaidCash;
@@ -2258,7 +2269,10 @@ function summaryPresenceDetail_(cur, kind) {
         'رد من ' + (SOURCE_LABELS[tx.source] || tx.source || '')]
         .filter(Boolean).join(' — ');
     } else if (kind === 'delivery_to_cash') {
-      label = [tx.item, tx.party ? 'الطرف / السيلز: ' + tx.party : '']
+      label = [tx.item, tx.party ? 'الطرف / السيلز: ' + tx.party : '',
+        'الدفع: ' + (tx.source === 'visa' ? 'فيزا'
+          : tx.source === 'instapay' ? 'إنستا باي'
+          : tx.source === 'vodafone' ? 'فودافون كاش' : 'نقدي')]
         .filter(Boolean).join(' — ');
     } else if (kind === 'pending_goods' || kind === 'pending_receive') {
       label = [tx.supplier, tx.item,
@@ -2441,9 +2455,12 @@ function renderSummary() {
         : 'بضاعة وصلت ' + formatMoney_(s.pendingReceivedGoods) +
           ' • استرجاع فلوس ' + formatMoney_(s.pendingReceivedRefund),
       s.pendingReceived) +
-    row('#0284c7', 'تحويلات تسليمات للنقدي',
+    row('#0284c7', 'تحويلات تسليمات',
       isMaskedViewer() ? summaryPresenceDetail_(cur, 'delivery_to_cash')
-        : 'دخلت النقدي ويومية الفترة دي', s.deliveriesToCash) +
+        : 'نقدي ' + formatMoney_(s.deliveriesConvertedCash) + ' • فيزا ' +
+          formatMoney_(s.deliveriesConvertedVisa) + ' • إنستا باي ' +
+          formatMoney_(s.deliveriesConvertedInstapay) + ' • فودافون كاش ' +
+          formatMoney_(s.deliveriesConvertedVodafone), s.deliveriesToCash) +
     row('#e11d48', 'إخراج فلوس', withdrawalDetail, s.withdrawalsTotal) +
     row('#be123c', 'فلوس خرجت بره',
       isMaskedViewer() ? summaryPresenceDetail_(cur, 'withdrawal')
@@ -2829,11 +2846,13 @@ function txDetail(tx) {
         parts.push('البنود: ' + itemsDetail_(tx.items));
       }
       parts.push('الطرف / السيلز: ' + (tx.party || ''));
-      parts.push('بره يومية المحل لحد ما يتحول للنقدي');
+      parts.push('بره يومية المحل لحد ما يتحول');
     } else if (tx.kind === 'delivery_to_cash') {
       parts.push('البند: ' + (tx.item || ''));
       parts.push('الطرف / السيلز: ' + (tx.party || ''));
-      parts.push('دخل النقدي');
+      parts.push('الدفع: ' + (tx.source === 'visa' ? 'فيزا'
+        : tx.source === 'instapay' ? 'إنستا باي'
+        : tx.source === 'vodafone' ? 'فودافون كاش' : 'نقدي'));
     }
     if (tx.note) parts.push(tx.note);
     return parts.filter(Boolean).join(' • ');
@@ -2928,11 +2947,13 @@ function txDetail(tx) {
       parts.push('البنود: ' + itemsDetail_(tx.items));
     }
     parts.push('الطرف / السيلز: ' + (tx.party || ''));
-    parts.push('بره يومية المحل لحد ما يتحول للنقدي');
+    parts.push('بره يومية المحل لحد ما يتحول');
   } else if (tx.kind === 'delivery_to_cash') {
     parts.push('البند: ' + (tx.item || ''));
     parts.push('الطرف / السيلز: ' + (tx.party || ''));
-    parts.push('دخل النقدي');
+    parts.push('الدفع: ' + (tx.source === 'visa' ? 'فيزا'
+      : tx.source === 'instapay' ? 'إنستا باي'
+      : tx.source === 'vodafone' ? 'فودافون كاش' : 'نقدي'));
   }
   if (tx.note) parts.push(tx.note);
   return parts.filter(Boolean).join(' • ');
@@ -2978,7 +2999,11 @@ function filteredTransactions_() {
               ' ' + String(it.salePrice || ''));
         }).join(' ') + ' ' +
         (KIND_LABELS[tx.kind] || '') + ' ' + (BRANCH_LABELS[tx.branch] || '') +
-        ' ' + (SOURCE_LABELS[tx.source] || ''));
+        ' ' + (tx.kind === 'delivery_to_cash'
+          ? (tx.source === 'visa' ? 'فيزا'
+            : tx.source === 'instapay' ? 'إنستا باي'
+            : tx.source === 'vodafone' ? 'فودافون كاش' : 'نقدي')
+          : (SOURCE_LABELS[tx.source] || '')));
       if (hay.indexOf(q) < 0) return false;
     }
     return true;
@@ -3630,8 +3655,8 @@ function openTxForm(kind, existing) {
       '</div>';
   } else if (kind === 'shop_delivery') {
     html += '<p class="notice" style="margin:0">التسليم هيقعد في رصيد ' +
-      '«تسليمات المحل» بس، ومش هيسمع في يومية المحل ولا النقدي ولا ' +
-      'الإجمالي لحد ما تحوّله للنقدي.</p>';
+      '«تسليمات المحل» بس، ومش هيسمع في يومية المحل ولا المحافظ ولا ' +
+      'الإجمالي لحد ما تحوّله.</p>';
     // بنود التسليم: كل سطر بند وعدد وسعر وحدة، والإجمالي بيتحسب
     // لوحده. تسليم قديم من غير بنود يفتح بسطر واحد اسمه البند
     // والعدد 1 وسعر الوحدة هو الإجمالي.
@@ -3671,17 +3696,29 @@ function openTxForm(kind, existing) {
           : '')]);
     }
     if (!deliveryOptions.length) {
-      html += '<p class="notice" style="margin:0">مفيش تسليمات لسه بره النقدي. ' +
+      html += '<p class="notice" style="margin:0">مفيش تسليمات لسه ما اتحولتش. ' +
         'سجّل تسليم جديد الأول.</p>';
     }
-    html += '<p class="notice" style="margin:0">المبلغ هيخرج من تسليمات المحل ' +
-      'ويدخل النقدي ويومية يوم التحويل.</p>';
     html += selectHtml('f-delivery', 'التسليم اللي هيتحول',
-      deliveryOptions.length ? deliveryOptions : [['', 'مفيش تسليمات بره النقدي']],
+      deliveryOptions.length ? deliveryOptions : [['', 'مفيش تسليمات لسه ما اتحولتش']],
       tx.deliveryId || (deliveryOptions[0] && deliveryOptions[0][0]) || '');
-    html += fieldHtml('f-amount', 'مبلغ التحويل للنقدي (جنيه)', 'number',
+    html += fieldHtml('f-amount', 'مبلغ التحويل (جنيه)', 'number',
       tx.amount || '', NUM_ATTRS + ' required',
       'ينفع تحويل جزئي، مش لازم باقي التسليم كله مرة واحدة.');
+    // طريقة الدفع بأزرار زي المعاينة: الافتراضي نقدي، والتعديل يفتح
+    // على المحفوظة (قديم/فاضي/cash_drawer = نقدي).
+    var deliverySource = walletKey_(tx.source);
+    html += '<div class="field"><span style="display:block;font-weight:600;' +
+      'font-size:14px;margin-bottom:5px">الدفع وصل إزاي؟</span>' +
+      '<input id="f-source" type="hidden" value="' + deliverySource + '">' +
+      '<div class="segmented" id="delivery-pay-mode">' +
+      '<button type="button" data-delivery-source="cash">نقدي</button>' +
+      '<button type="button" data-delivery-source="visa">فيزا</button>' +
+      '<button type="button" data-delivery-source="instapay">إنستا باي<small>' +
+      WALLET_PHONE + '</small></button>' +
+      '<button type="button" data-delivery-source="vodafone">فودافون كاش<small>' +
+      WALLET_PHONE + '</small></button></div></div>';
+    html += '<p class="notice" id="delivery-pay-note" style="margin:0"></p>';
   }
 
   var formNoteValue = (kind === 'withdrawal' && !tx.party &&
@@ -3722,6 +3759,7 @@ function openTxForm(kind, existing) {
     };
   }
   if (kind === 'sale') syncSaleMode();
+  if (kind === 'delivery_to_cash') syncDeliveryPayMode_();
   if (kind === 'shop_delivery' || kind === 'pending_goods' ||
       kind === 'branch_receive') initItems_();
   var first = document.querySelector('.item-name') ||
@@ -3739,6 +3777,30 @@ function syncSaleMode() {
   });
   var split = $('split-fields');
   if (split) split.classList.toggle('hidden', state.saleMode !== 'split');
+}
+
+function syncDeliveryPayMode_() {
+  var sourceInput = $('f-source');
+  var note = $('delivery-pay-note');
+  if (!sourceInput) return;
+  var labels = {
+    cash: 'النقدي', visa: 'رصيد الفيزا',
+    instapay: 'رصيد إنستا باي', vodafone: 'رصيد فودافون كاش'
+  };
+  document.querySelectorAll('#delivery-pay-mode button').forEach(function (btn) {
+    btn.classList.toggle('active',
+      btn.getAttribute('data-delivery-source') === sourceInput.value);
+    btn.onclick = function () {
+      sourceInput.value = btn.getAttribute('data-delivery-source');
+      syncDeliveryPayMode_();
+    };
+  });
+  if (note) {
+    note.textContent = 'المبلغ هيخرج من تسليمات المحل ويدخل ' +
+      (labels[sourceInput.value] || 'النقدي') +
+      '، ويدخل يومية يوم التحويل.' +
+      (sourceInput.value === 'cash' ? '' : ' النقدي مش هيتغير.');
+  }
 }
 
 function closeTxForm() {
@@ -3830,7 +3892,7 @@ function readTxForm() {
     tx.party = val('f-party').trim().replace(/\s+/g, ' ');
   } else if (kind === 'delivery_to_cash') {
     tx.deliveryId = val('f-delivery');
-    tx.source = 'cash';
+    tx.source = val('f-source') || 'cash';
     var linkedDelivery = state.transactions.filter(function (t) {
       return t.id === tx.deliveryId && t.kind === 'shop_delivery';
     })[0];
@@ -3992,12 +4054,15 @@ function validateTxLocal(tx, excludeId) {
       if (tx.amount < convertedFromDelivery - 0.005) {
         throw new Error('التسليم ده اتحول منه ' +
           formatMoney_(convertedFromDelivery) +
-          ' جنيه للنقدي، فما ينفعش يقل عن المحوّل منه. عدّل أو احذف التحويلات الأول.');
+          ' جنيه، فما ينفعش يقل عن المحوّل منه. عدّل أو احذف التحويلات الأول.');
       }
     }
   }
   if (tx.kind === 'delivery_to_cash') {
-    if (!tx.deliveryId) throw new Error('اختار التسليم اللي هيتحول للنقدي.');
+    if (['cash', 'visa', 'instapay', 'vodafone'].indexOf(tx.source) < 0) {
+      throw new Error('اختار الدفع وصل إزاي: نقدي، فيزا، إنستا باي، ولا فودافون كاش.');
+    }
+    if (!tx.deliveryId) throw new Error('اختار التسليم اللي هيتحول.');
     if (!tx.item) throw new Error('اكتب بند التسليم اللي هيتحول.');
     if (!tx.party) throw new Error('اكتب الطرف أو السيلز صاحب التسليم.');
   }
@@ -4082,7 +4147,12 @@ function exportCsv(filteredOnly) {
       tx.date, KIND_LABELS[tx.kind] || tx.kind, tx.amount, tx.cashAmount || 0,
       tx.visaAmount || 0,
       (tx.cost === null || tx.cost === undefined) ? '' : tx.cost,
-      tx.fee || 0, SOURCE_LABELS[tx.source] || tx.source || '',
+      tx.fee || 0,
+      tx.kind === 'delivery_to_cash'
+        ? (tx.source === 'visa' ? 'فيزا'
+          : tx.source === 'instapay' ? 'إنستا باي'
+          : tx.source === 'vodafone' ? 'فودافون كاش' : 'نقدي')
+        : (SOURCE_LABELS[tx.source] || tx.source || ''),
       tx.category || '', tx.note || '',
       tx.instapayAmount || 0, tx.vodafoneAmount || 0,
       BRANCH_LABELS[tx.branch] || tx.branch || '',
@@ -4183,7 +4253,11 @@ function summaryRows_(cur) {
     ['استلامات من التجار', s.pendingReceived],
     ['— بضاعة وصلت من التجار', s.pendingReceivedGoods],
     ['— استرجاع فلوس من التجار', s.pendingReceivedRefund],
-    ['تحويلات تسليمات للنقدي', s.deliveriesToCash],
+    ['تحويلات تسليمات', s.deliveriesToCash],
+    ['— تحويل تسليمات نقدي', s.deliveriesConvertedCash],
+    ['— تحويل تسليمات فيزا', s.deliveriesConvertedVisa],
+    ['— تحويل تسليمات إنستا باي', s.deliveriesConvertedInstapay],
+    ['— تحويل تسليمات فودافون كاش', s.deliveriesConvertedVodafone],
     ['إخراج فلوس', s.withdrawalsTotal],
     ['فلوس خرجت بره', s.outsideOut],
     ['— سلف خرجت بره', s.outsideOutLoan],
@@ -4338,7 +4412,7 @@ document.addEventListener('DOMContentLoaded', function () {
           state.transactions.some(function (t) {
             return t.kind === 'delivery_to_cash' && t.deliveryId === deleteId;
           })) {
-        showError('التسليم ده عليه تحويلات للنقدي، فما ينفعش يتحذف. احذف التحويلات الأول.');
+        showError('التسليم ده عليه تحويلات، فما ينفعش يتحذف. احذف التحويلات الأول.');
         return;
       }
       try {
