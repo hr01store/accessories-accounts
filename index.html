@@ -183,6 +183,9 @@
   .supplier-row .who{flex:1;min-width:170px}
   .supplier-row .amount{font-weight:800;font-size:19px;color:#0f766e;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
   .balance.total{background:linear-gradient(135deg,#0f766e,#16a34a);border-color:#0f766e;color:#fff}
+  .balance.capital{background:linear-gradient(135deg,#4c1d95,#7c3aed);border-color:#4c1d95;color:#fff}
+  .balance.capital .label{color:#ddd6fe}
+  .balance.capital .unit{color:#ddd6fe}
   .balance .label{color:var(--muted);font-size:13px}
   .balance.total .label{color:#d7f0eb}
   .balance .value{font-size:clamp(20px,5.4vw,28px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -482,6 +485,7 @@
       <div class="balance deliveries"><div class="label">تسليمات المحل</div><div class="value" id="bal-deliveries">0</div><div class="unit">جنيه — لسه ما اتحولتش وبره الإجمالي</div></div>
       <div class="balance outside"><div class="label">فلوسي بره</div><div class="value" id="bal-outside">0</div><div class="unit" id="bal-outside-detail">جنيه — سلف وتسليمات بره الإجمالي</div></div>
       <div class="balance total"><div class="label">الإجمالي</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + محافظ + فروع + موردين + بضاعة ما وصلتش − للفروع عندي</div></div>
+      <div class="balance capital"><div class="label">رأس المال</div><div class="value" id="bal-capital">—</div><div class="unit">جنيه — بيزيد مع دخول النقدي ويقل مع خروجه</div></div>
     </section>
     <div id="inventory-warning" class="inventory-warning hidden" role="alert"></div>
 
@@ -1274,6 +1278,59 @@ function assertNoWorsenedNegativeBalances_(baseTransactions, candidate, excludeI
     return n.label + ' سالب (' + formatMoney_(n.balance) + ' جنيه)';
   }).join('، ') + '. راجع المبلغ أو الحركات اللي قبله الأول.');
 }
+
+// «رأس المال» رقم متابعة منفصل عن الإجمالي العام: بيبدأ من قيمة
+// بداية بيبعتها الباك إند، وبعد نقطة قطعها بيتحرك بصافي دخول وخروج
+// النقدي بس. بيعة محفظة ما تحركوش لحد التحصيل نقدي، وقيمة البضاعة
+// والإجمالي العام حسابهم زي ما هو من غير أي تغيير.
+function cashFlowEffect_(tx) {
+  var amount = Number(tx && tx.amount) || 0;
+  var source = tx && tx.source;
+  // مصدر فاضي في تحويل التسليمات القديم = نقدي، لكن «بضاعة بديلة»
+  // و«بضاعة وصلت» مش نقدي رغم إن walletKey_ بيرجعهم cash افتراضياً.
+  var isCash = source === 'cash' || source === 'cash_drawer' ||
+    (!source && tx && tx.kind === 'delivery_to_cash');
+  switch (tx && tx.kind) {
+    case 'sale': return Number(tx.cashAmount) || 0;
+    case 'collect': return amount - (Number(tx.fee) || 0);
+    case 'deposit':
+    case 'external_profit':
+    case 'branch_collect':
+    case 'supplier_settle':
+    case 'pending_receive':
+    case 'outside_receive':
+    case 'delivery_to_cash':
+      return isCash ? amount : 0;
+    case 'withdrawal':
+    case 'sale_return':
+    case 'branch_pay':
+      return isCash ? -amount : 0;
+    case 'stock_in':
+      // مصدر فاضي/آجل/مدفوعة مسبقاً: مفيش نقدي اتحرك.
+      return (source === 'cash' || source === 'cash_drawer') ? -amount : 0;
+    case 'pending_goods':
+      return source === 'cash' ? -amount : 0;
+    case 'branch_receive':
+      return source === 'cash' ? -amount : 0;
+    default:
+      // افتتاحي/تحويل بضاعة لفرع/مرتجع مورد/تسليم للمحل: مفيش نقدي.
+      return 0;
+  }
+}
+function computeCapital_(transactions, capitalBase) {
+  if (!capitalBase || !isFinite(Number(capitalBase.amount)) ||
+      !capitalBase.cutoff) return null;
+  var cutoff = Date.parse(capitalBase.cutoff);
+  if (!isFinite(cutoff)) return null;
+  var total = Number(capitalBase.amount);
+  (transactions || []).forEach(function (tx) {
+    // الاعتماد على وقت إنشاء الحركة مش تاريخها: حركة جديدة بتاريخ
+    // قديم تتحسب، وحركة قديمة اتعدلت أو اتحذفت ما تحركش رأس المال.
+    var created = Date.parse(tx && tx.createdAt);
+    if (isFinite(created) && created > cutoff) total += cashFlowEffect_(tx);
+  });
+  return Math.round(total * 100) / 100;
+}
 // LOGIC_END
 
 function formatMoney_(n) {
@@ -1312,6 +1369,7 @@ var state = {
   users: [],
   mustChange: false,
   transactions: [],
+  capitalBase: null, // بداية رأس المال من الباك إند؛ null للمخفي/باك إند قديم
   summaryTab: 'today', // today | month
   summaryDate: '', // فاضي = النهاردة؛ أو تاريخ يوم معين للبحث في الملخص
   saleMode: 'cash', // cash | visa | instapay | vodafone | split
@@ -1336,6 +1394,10 @@ function isMaskedViewer() { return state.role === 'masked_viewer'; }
 var MASKED_AMOUNT = '••••';
 function displayMoney_(value) {
   return isMaskedViewer() ? MASKED_AMOUNT : formatMoney_(value);
+}
+function capitalValue_() {
+  if (isMaskedViewer()) return null;
+  return computeCapital_(state.transactions, state.capitalBase);
 }
 function roleLabel(role) {
   if (role === 'admin') return 'أدمن';
@@ -1411,7 +1473,8 @@ function clearAppDom_() {
   // جلسة/دخول مستخدم جديد، عشان مبالغ اللي قبله ما تفضلش في الصفحة.
   ['bal-inventory', 'bal-cash', 'bal-visa', 'bal-instapay', 'bal-vodafone',
    'bal-branch-faisal', 'bal-branch-heliopolis', 'bal-suppliers',
-   'bal-deliveries', 'bal-pending', 'bal-total'].forEach(function (id) {
+   'bal-deliveries', 'bal-pending', 'bal-total', 'bal-capital',
+   'bal-branch-owed', 'bal-outside'].forEach(function (id) {
     var el = $(id);
     if (el) el.textContent = '0';
   });
@@ -1441,6 +1504,7 @@ function clearSessionData_() {
   state.role = '';
   state.users = [];
   state.transactions = [];
+  state.capitalBase = null;
   state.audit = [];
   state.auditError = '';
   state.mustChange = false;
@@ -1475,6 +1539,7 @@ function setSessionUser(user) {
     // مستخدم أو دور مختلف: كاش وDOM اللي قبله يتمسحوا قبل أي عرض جديد.
     clearCache();
     state.transactions = [];
+    state.capitalBase = null;
     state.users = [];
     state.audit = [];
     state.showingCache = false;
@@ -1515,11 +1580,12 @@ function applyRoleUi() {
 
 // CACHE_LOGIC_START — دوال نقية لاختبار الكاش والتحديث المحلي.
 var CACHE_TTL_MS_ = 24 * 60 * 60 * 1000; // الكاش المحلي صالح يوم واحد بس.
-function makeCachePayload_(transactions, updatedAt, username, role) {
+function makeCachePayload_(transactions, updatedAt, username, role, capitalBase) {
   return {
-    v: 2, updatedAt: Number(updatedAt) || Date.now(),
+    v: 3, updatedAt: Number(updatedAt) || Date.now(),
     username: String(username || '').toLowerCase(), role: role || '',
-    transactions: transactions || []
+    transactions: transactions || [],
+    capitalBase: capitalBase || null
   };
 }
 function parseCachePayload_(raw, username, role, now) {
@@ -1529,16 +1595,24 @@ function parseCachePayload_(raw, username, role, now) {
     // كاش v1 من قبل نظام المستخدمين كان للأدمن بس.
     var owner = data.v === 1 ? 'admin' : String(data.username || '').toLowerCase();
     var ownerRole = data.v === 1 ? 'admin' : String(data.role || '');
-    if (data.v !== 1 && data.v !== 2) return null;
+    if (data.v !== 1 && data.v !== 2 && data.v !== 3) return null;
     if (username && owner !== String(username).toLowerCase()) return null;
     if (role && ownerRole && ownerRole !== role) return null;
     var updatedAt = Number(data.updatedAt) || 0;
     var nowMs = Number(now) || Date.now();
     if (!updatedAt || nowMs - updatedAt > CACHE_TTL_MS_ ||
         updatedAt - nowMs > 60000) return null;
+    var capitalBase = null;
+    if (data.v === 3 && data.capitalBase &&
+        isFinite(Number(data.capitalBase.amount)) && data.capitalBase.cutoff) {
+      capitalBase = {
+        amount: Number(data.capitalBase.amount),
+        cutoff: String(data.capitalBase.cutoff)
+      };
+    }
     return {
       updatedAt: updatedAt, transactions: data.transactions,
-      username: owner, role: ownerRole
+      username: owner, role: ownerRole, capitalBase: capitalBase
     };
   } catch (e) { return null; }
 }
@@ -1752,7 +1826,7 @@ function saveCache() {
   state.cacheUpdatedAt = Date.now();
   try {
     localStorage.setItem(CACHE_KEY,
-      JSON.stringify(makeCachePayload_(state.transactions, state.cacheUpdatedAt, state.username, state.role)));
+      JSON.stringify(makeCachePayload_(state.transactions, state.cacheUpdatedAt, state.username, state.role, state.capitalBase)));
   } catch (e) { /* الكاش اختياري؛ الحفظ على السيرفر هو الأساس. */ }
 }
 function clearCache() {
@@ -1781,6 +1855,7 @@ function showCachedData() {
   if (!state.token) return false;
   var cached = readCache();
   if (!cached) return false;
+  state.capitalBase = cached.capitalBase || null;
   applyTransactions(cached.transactions, cached.updatedAt);
   state.showingCache = true;
   var when = formatCacheTime(cached.updatedAt);
@@ -1864,6 +1939,9 @@ function loadData() {
       return loadData();
     }
     if (data.user) setSessionUser(data.user);
+    // باك إند قديم ما بيبعتش capital: الكارت يعرض شرطة مش رقم غلط،
+    // والمخفي بيوصله null فبيشوف نجوم.
+    state.capitalBase = data.capital || null;
     if (Array.isArray(data.users)) { state.users = data.users; renderUsers(); }
     state.showingCache = false;
     applyTransactions(data.transactions || []);
@@ -2509,6 +2587,10 @@ function renderSummary() {
       displayMoney_(s.closing.outsideTotal) + '</div></div>' +
     '<div class="summary-close-card"><div class="label">الإجمالي</div><div class="value">' +
       displayMoney_(s.closing.total) + '</div></div>' +
+    '<div class="summary-close-card"><div class="label">رأس المال الحالي</div><div class="value">' +
+      (isMaskedViewer() ? MASKED_AMOUNT
+        : capitalValue_() === null ? '—' : formatMoney_(capitalValue_())) +
+      '</div></div>' +
     '</div>';
   $('summary-body').innerHTML = html;
 }
@@ -2537,6 +2619,9 @@ function render() {
       ' • تسليمات ' + formatMoney_(balances.outsideDeliveryTotal) +
       ' • بره الإجمالي';
   $('bal-total').textContent = displayMoney_(balances.total);
+  var capital = capitalValue_();
+  $('bal-capital').textContent = isMaskedViewer() ? MASKED_AMOUNT
+    : capital === null ? '—' : formatMoney_(capital);
   var inventoryCard = document.querySelector('.balance.inventory');
   var inventoryNegative = !isMaskedViewer() && balances.inventory < -0.005;
   if (inventoryCard) {
@@ -4292,6 +4377,9 @@ function summaryRows_(cur) {
   rows.push(['إقفال: تسليمات المحل (بره الإجمالي)', s.closing.deliveriesTotal]);
   rows.push(['إقفال: فلوسي بره (بره الإجمالي)', s.closing.outsideTotal]);
   rows.push(['إقفال: الإجمالي', s.closing.total]);
+  if (capitalValue_() !== null) {
+    rows.push(['إقفال: رأس المال الحالي', capitalValue_()]);
+  }
   return rows;
 }
 
@@ -4542,6 +4630,7 @@ document.addEventListener('DOMContentLoaded', function () {
       // مسح DOM وكاش أي مستخدم قبله قبل ما التطبيق يظهر للمستخدم الجديد.
       clearAppDom_();
       state.transactions = [];
+      state.capitalBase = null;
       state.users = [];
       state.audit = [];
       state.showingCache = false;
@@ -4812,6 +4901,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (/تغيّر الباسورد المؤقت/.test(err.message)) {
         state.mustChange = true;
         state.transactions = [];
+        state.capitalBase = null;
         state.users = [];
         state.audit = [];
         clearCache();
