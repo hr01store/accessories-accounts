@@ -2980,12 +2980,12 @@ function renderProducts_() {
       statProfit.textContent = formatMoney_(totals.profit);
     }
   }
-  var query = normalizeArabic_($('product-search') ? $('product-search').value : '');
+  var query = normalizeSearchText_($('product-search') ? $('product-search').value : '');
   var stock = productStockMap_();
   var products = (state.products || []).filter(function (product) {
     if (!query) return true;
-    return normalizeArabic_(product.code).indexOf(query) >= 0 ||
-      normalizeArabic_(product.name).indexOf(query) >= 0;
+    return normalizeSearchText_(product.code).indexOf(query) >= 0 ||
+      normalizeSearchText_(product.name).indexOf(query) >= 0;
   });
   if (!products.length) {
     list.innerHTML = '<p class="muted small">' +
