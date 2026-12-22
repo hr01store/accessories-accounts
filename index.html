@@ -41,6 +41,7 @@
   .kind-branch_receive{--kind-bg:#f7fee7;--kind-border:#bef264;--kind-accent:#65a30d;--kind-title:#3f6212;--kind-small:#5c7a33}
   .kind-branch_pay{--kind-bg:#ecfccb;--kind-border:#a3e635;--kind-accent:#4d7c0f;--kind-title:#365314;--kind-small:#5c7a33}
   .kind-outside_receive{--kind-bg:#ecfdf5;--kind-border:#f3a3ba;--kind-accent:#be123c;--kind-title:#881337;--kind-small:#9c4a63}
+  .kind-inventory_adjustment{--kind-bg:#f5f3ff;--kind-border:#c4b5fd;--kind-accent:#7c3aed;--kind-title:#4c1d95;--kind-small:#6b549e}
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{
@@ -167,6 +168,26 @@
   .balance.deliveries{border-top-color:#1d4ed8;background:#eff6ff}
   .balance.pending{border-top-color:#b45309;background:#fffbeb}
   .balance.outside{border-top-color:#be123c;background:#fff1f2}
+  .product-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+  .product-stat{border:1px solid #ddd6fe;border-radius:14px;padding:13px;background:#faf7ff;text-align:center}
+  .product-stat .label{font-size:13px;font-weight:700;color:var(--muted)}
+  .product-stat .value{font-size:22px;font-weight:900;color:#4c1d95;direction:ltr;font-variant-numeric:tabular-nums}
+  .product-stat .unit{font-size:12px;color:var(--muted)}
+  @media(max-width:560px){.product-stats{grid-template-columns:1fr}}
+  .products-list{display:grid;gap:10px;margin-top:10px}
+  .product-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #ddd6fe;border-radius:13px;padding:12px;background:#faf7ff}
+  .product-row .who{flex:1;min-width:180px}
+  .product-row .code{direction:ltr;unicode-bidi:embed;font-weight:800;color:#4c1d95}
+  .product-row .amount{font-weight:800;font-size:18px;color:#4c1d95;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .product-import-preview{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:10px;background:#fbfcfd}
+  .product-rows{display:grid;gap:8px}
+  .product-row-form{display:grid;grid-template-columns:minmax(0,1fr) 72px 104px 104px auto;gap:7px;align-items:center}
+  .product-row-form input{padding:11px 9px}
+  .product-row-form .btn{padding:11px 10px}
+  .product-head{display:grid;grid-template-columns:minmax(0,1fr) 72px 104px 104px auto;gap:7px;font-size:12px;font-weight:700;color:var(--muted)}
+  .product-line-total{background:var(--kind-bg,#f8fafc);border:1.5px solid var(--kind-border,#d0d5dd);border-radius:11px;padding:11px 9px;font-weight:800;color:var(--kind-title,#17202a);direction:ltr;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+  .product-row-info{font-size:13px;color:var(--muted);font-weight:600}
+  @media(max-width:480px){.product-row-form,.product-head{grid-template-columns:minmax(0,1fr) 56px 82px 82px auto}.product-row-form .btn{padding:11px 7px}}
   .outside-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #fecdd3;border-radius:13px;padding:12px;background:#fff7f8}
   .outside-row .who{flex:1;min-width:170px}
   .outside-row .amount{font-weight:800;font-size:19px;color:#be123c;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -183,9 +204,6 @@
   .supplier-row .who{flex:1;min-width:170px}
   .supplier-row .amount{font-weight:800;font-size:19px;color:#0f766e;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
   .balance.total{background:linear-gradient(135deg,#0f766e,#16a34a);border-color:#0f766e;color:#fff}
-  .balance.capital{background:linear-gradient(135deg,#4c1d95,#7c3aed);border-color:#4c1d95;color:#fff}
-  .balance.capital .label{color:#ddd6fe}
-  .balance.capital .unit{color:#ddd6fe}
   .balance .label{color:var(--muted);font-size:13px}
   .balance.total .label{color:#d7f0eb}
   .balance .value{font-size:clamp(20px,5.4vw,28px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -472,7 +490,7 @@
   <!-- البرنامج -->
   <main id="app-view" class="hidden">
     <section class="balances" aria-label="الأرصدة الحالية">
-      <div class="balance inventory"><div class="label">قيمة البضاعة الحالية</div><div class="value" id="bal-inventory">0</div><div class="unit">جنيه — رأس مال البضاعة</div></div>
+      <div class="balance inventory"><div class="label">قيمة البضاعة الحالية</div><div class="value" id="bal-inventory">0</div><div class="unit" id="bal-inventory-detail">جنيه — رأس مال البضاعة</div></div>
       <div class="balance cash"><div class="label">النقدي الموجود</div><div class="value" id="bal-cash">0</div><div class="unit">جنيه</div></div>
       <div class="balance visa"><div class="label">فيزا لسه ما اتحصلتش</div><div class="value" id="bal-visa">0</div><div class="unit">جنيه</div></div>
       <div class="balance instapay"><div class="label">إنستا باي<span class="wallet-phone" data-wallet-phone></span></div><div class="value" id="bal-instapay">0</div><div class="unit">جنيه</div></div>
@@ -482,10 +500,9 @@
       <div class="balance branch-owed"><div class="label">للفروع عندي</div><div class="value" id="bal-branch-owed">0</div><div class="unit" id="bal-branch-owed-detail">جنيه — بضاعة من الفرع لسه ما اتسددتش</div></div>
       <div class="balance suppliers"><div class="label">عند الموردين</div><div class="value" id="bal-suppliers">0</div><div class="unit">جنيه — مرتجعات لسه ما اتسوّتش</div></div>
       <div class="balance pending"><div class="label">بضاعة لسه ما وصلتش</div><div class="value" id="bal-pending">0</div><div class="unit">جنيه — مدفوعة ولسه عند التجار</div></div>
-      <div class="balance deliveries"><div class="label">تسليمات المحل</div><div class="value" id="bal-deliveries">0</div><div class="unit">جنيه — لسه ما اتحولتش وبره الإجمالي</div></div>
-      <div class="balance outside"><div class="label">فلوسي بره</div><div class="value" id="bal-outside">0</div><div class="unit" id="bal-outside-detail">جنيه — سلف وتسليمات بره الإجمالي</div></div>
-      <div class="balance total"><div class="label">الإجمالي</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + محافظ + فروع + موردين + بضاعة ما وصلتش − للفروع عندي</div></div>
-      <div class="balance capital"><div class="label">رأس المال</div><div class="value" id="bal-capital">—</div><div class="unit">جنيه — بيزيد مع دخول النقدي ويقل مع خروجه</div></div>
+      <div class="balance deliveries"><div class="label">تسليمات المحل</div><div class="value" id="bal-deliveries">0</div><div class="unit">جنيه — لسه ما اتحولتش وبره رأس المال</div></div>
+      <div class="balance outside"><div class="label">فلوسي بره</div><div class="value" id="bal-outside">0</div><div class="unit" id="bal-outside-detail">جنيه — سلف وتسليمات بره رأس المال</div></div>
+      <div class="balance total"><div class="label">رأس المال</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + محافظ + فروع + موردين + بضاعة ما وصلتش − للفروع عندي</div></div>
     </section>
     <div id="inventory-warning" class="inventory-warning hidden" role="alert"></div>
 
@@ -507,6 +524,62 @@
     <section id="outside-card" class="card hidden">
       <h2>ليك كام عند كل واحد؟</h2>
       <div id="outside-list" class="outside-list"></div>
+    </section>
+
+    <section id="products-card" class="card">
+      <h2>المنتجات والأكواد</h2>
+      <p class="muted small" id="products-note">سجّل المنتج مرة واحدة بالكود والتكلفة، وبعدين البيع وإضافة البضاعة بالكود هيحسبوا الرف والتكلفة والربح لوحدهم. البيع من غير كود يفضل شغال زي ما هو.</p>
+      <div class="product-stats">
+        <div class="product-stat"><div class="label">قيمة البضاعة المصنفة على الرف</div><div class="value" id="product-stat-inventory">0</div><div class="unit">جنيه — بالتكلفة حالياً</div></div>
+        <div class="product-stat"><div class="label">قيمة مبيعات المنتجات بالكود</div><div class="value" id="product-stat-sales">0</div><div class="unit">جنيه — صافي بعد مرتجعات بالكود</div></div>
+        <div class="product-stat"><div class="label">قيمة ربح المنتجات بالكود</div><div class="value" id="product-stat-profit">0</div><div class="unit">جنيه — سعر البيع ناقص التكلفة</div></div>
+      </div>
+      <label class="field"><span>بحث بالكود أو الاسم</span>
+        <input id="product-search" type="search" placeholder="اكتب كود أو اسم منتج" autocomplete="off">
+      </label>
+      <div id="products-list" class="products-list"></div>
+      <div id="product-admin-tools">
+        <h3 id="product-form-title">إضافة منتج</h3>
+        <form id="product-form">
+          <input id="product-original-code" type="hidden">
+          <div class="grid two">
+            <label class="field"><span>كود المنتج</span>
+              <input id="product-code" type="text" maxlength="64" required autocomplete="off" placeholder="0123">
+            </label>
+            <label class="field"><span>اسم المنتج</span>
+              <input id="product-name" type="text" maxlength="120" required autocomplete="off" placeholder="جراب">
+            </label>
+            <label class="field"><span>التكلفة (جنيه)</span>
+              <input id="product-cost" type="number" inputmode="decimal" step="any" min="0" required>
+            </label>
+            <label class="field"><span>سعر البيع المقترح (اختياري)</span>
+              <input id="product-sale-price" type="number" inputmode="decimal" step="any" min="0">
+            </label>
+            <label class="field"><span>العدد الافتتاحي على الرف (اختياري)</span>
+              <input id="product-opening-qty" type="number" inputmode="decimal" step="any" min="0" value="0">
+              <span class="hint">ده تصنيف لبضاعة موجودة أصلاً، مش هيزوّد قيمة البضاعة لوحده.</span>
+            </label>
+          </div>
+          <div style="height:10px"></div>
+          <div class="row">
+            <button id="product-submit" class="btn" type="submit">حفظ المنتج</button>
+            <button id="product-cancel" class="btn secondary hidden" type="button">إلغاء التعديل</button>
+          </div>
+        </form>
+        <h3>استيراد منتجات</h3>
+        <p class="muted small">الصق سطور من إكسيل أو ملف CSV، كل سطر: كود، اسم، تكلفة، سعر بيع، عدد افتتاحي. آخر خانتين اختياريين. عاين الأول، والمكرر أو الغلط هيوقف الاستيراد كله.</p>
+        <label class="field"><span>المنتجات (سطر لكل منتج)</span>
+          <textarea id="product-import-text" rows="5" placeholder="0123, جراب, 120, 200, 35"></textarea>
+        </label>
+        <div style="height:10px"></div>
+        <div class="row">
+          <label class="btn secondary" for="product-import-file" style="display:inline-block">اختيار ملف CSV</label>
+          <input id="product-import-file" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+          <button id="product-import-preview-btn" class="btn secondary" type="button">معاينة الاستيراد</button>
+          <button id="product-import-btn" class="btn hidden" type="button">استيراد اللي في المعاينة</button>
+        </div>
+        <div id="product-import-preview" class="product-import-preview hidden"></div>
+      </div>
     </section>
 
     <section id="opening-empty" class="card hidden">
@@ -646,6 +719,7 @@
             <option value="outside_receive">استلام من بره</option>
             <option value="deposit">إضافة فلوس من برّه</option>
             <option value="external_profit">ربح بضاعة خارجية</option>
+            <option value="inventory_adjustment">تسوية قيمة البضاعة حسب جرد المنتجات</option>
           </select>
         </label>
         <label class="field"><span>الشهر</span><input id="filter-month" type="month"></label>
@@ -725,7 +799,8 @@ var KIND_LABELS = {
   delivery_to_cash: 'تحويل تسليمات',
   pending_goods: 'بضاعة لسه ما وصلتش', pending_receive: 'استلام من التاجر',
   outside_receive: 'استلام من بره',
-  branch_receive: 'استلام بضاعة من فرع', branch_pay: 'سداد لفرع'
+  branch_receive: 'استلام بضاعة من فرع', branch_pay: 'سداد لفرع',
+  inventory_adjustment: 'تسوية قيمة البضاعة حسب جرد المنتجات'
 };
 var SOURCE_LABELS = {
   credit: 'آجل / من برّه', prepaid: 'مدفوعة مسبقاً', cash: 'نقدي', cash_drawer: 'نقدي من الدرج', visa: 'فيزا',
@@ -847,7 +922,7 @@ function pendingEntry_(balances, tx) {
   return balances.pendingMerchants[key];
 }
 // «فلوسي بره»: إخراج بتصنيف سلفة/تسليمات بيبقى رصيد عند شخص بره
-// الإجمالي العام (زي تسليمات المحل)، و«استلام من بره» تسوية جزئية
+// رأس المال (زي تسليمات المحل)، و«استلام من بره» تسوية جزئية
 // أو كلية بتنقصه وترجع الفلوس لمحفظة.
 var OUTSIDE_CATEGORIES_ = ['سلفة', 'تسليمات'];
 function isOutsideCategory_(category) {
@@ -985,7 +1060,7 @@ function computeBalances_(transactions) {
       else b[walletKey_(tx.source)] += amount;
     } else if (tx.kind === 'pending_goods') {
       // بضاعة مدفوعة وموجودة في الفاتورة بس لسه ما وصلتش: ليك عند
-      // التاجر يزيد وداخل في الإجمالي، ولو الدفع بيتسجل دلوقتي من
+      // التاجر يزيد وداخل في رأس المال، ولو الدفع بيتسجل دلوقتي من
       // محفظة تتخصم منها؛ already_paid يعني متسجل قبل كده فما يتخصمش.
       b.pendingTotal += amount;
       var pendingWith = pendingEntry_(b, tx);
@@ -1049,13 +1124,17 @@ function computeBalances_(transactions) {
       b.branchOwedTotal -= amount;
       b[branchOwedKey_(tx.branch)] -= amount;
       b[walletKey_(tx.source)] -= amount;
+    } else if (tx.kind === 'inventory_adjustment') {
+      // تسوية جرد منتجات: الفرق الموقّع بس يحرّك قيمة بضاعة المحل
+      // ورأس المال بنفس الرقم؛ مش بيع ولا إضافة ولا فلوس دخلت/خرجت.
+      b.inventory += amount;
     } else if (tx.kind === 'shop_delivery') {
-      // تسليم للمحل: رصيد تسليمات منفصل بس، بره البضاعة والنقدي والإجمالي.
+      // تسليم للمحل: رصيد تسليمات منفصل بس، بره البضاعة والنقدي ورأس المال.
       b.deliveriesTotal += amount;
     } else if (tx.kind === 'delivery_to_cash') {
       // التحويل بس هو اللي يدخل المحفظة المختارة ويومية يوم التحويل.
-      // مصدر فاضي/قديم = نقدي (walletKey_)، والتسليم نفسه بره الإجمالي
-      // لحد التحويل، فالتحويل بيدخل الإجمالي زي ما كان نقدياً بالظبط.
+      // مصدر فاضي/قديم = نقدي (walletKey_)، والتسليم نفسه بره رأس المال
+      // لحد التحويل، فالتحويل بيدخل رأس المال زي ما كان نقدياً بالظبط.
       b.deliveriesTotal -= amount;
       b[walletKey_(tx.source)] += amount;
       var delivery = b.deliveries[tx.deliveryId];
@@ -1065,8 +1144,8 @@ function computeBalances_(transactions) {
       }
     }
   });
-  // الإجمالي صافي: الأصول ناقص «للفروع عندي» عشان بضاعة الفرع
-  // غير المسددة ما تزودش الإجمالي ببلاش قصاد التزامها.
+  // رأس المال صافي: الأصول ناقص «للفروع عندي» عشان بضاعة الفرع
+  // غير المسددة ما تزودش رأس المال ببلاش قصاد التزامها.
   b.total = b.inventory + b.cash + b.visa + b.instapay + b.vodafone +
     b.branchFaisal + b.branchHeliopolis + b.suppliersTotal + b.pendingTotal -
     b.branchOwedTotal;
@@ -1279,57 +1358,286 @@ function assertNoWorsenedNegativeBalances_(baseTransactions, candidate, excludeI
   }).join('، ') + '. راجع المبلغ أو الحركات اللي قبله الأول.');
 }
 
-// «رأس المال» رقم متابعة منفصل عن الإجمالي العام: بيبدأ من قيمة
-// بداية بيبعتها الباك إند، وبعد نقطة قطعها بيتحرك بصافي دخول وخروج
-// النقدي بس. بيعة محفظة ما تحركوش لحد التحصيل نقدي، وقيمة البضاعة
-// والإجمالي العام حسابهم زي ما هو من غير أي تغيير.
-function cashFlowEffect_(tx) {
-  var amount = Number(tx && tx.amount) || 0;
-  var source = tx && tx.source;
-  // مصدر فاضي في تحويل التسليمات القديم = نقدي، لكن «بضاعة بديلة»
-  // و«بضاعة وصلت» مش نقدي رغم إن walletKey_ بيرجعهم cash افتراضياً.
-  var isCash = source === 'cash' || source === 'cash_drawer' ||
-    (!source && tx && tx.kind === 'delivery_to_cash');
-  switch (tx && tx.kind) {
-    case 'sale': return Number(tx.cashAmount) || 0;
-    case 'collect': return amount - (Number(tx.fee) || 0);
-    case 'deposit':
-    case 'external_profit':
-    case 'branch_collect':
-    case 'supplier_settle':
-    case 'pending_receive':
-    case 'outside_receive':
-    case 'delivery_to_cash':
-      return isCash ? amount : 0;
-    case 'withdrawal':
-    case 'sale_return':
-    case 'branch_pay':
-      return isCash ? -amount : 0;
-    case 'stock_in':
-      // مصدر فاضي/آجل/مدفوعة مسبقاً: مفيش نقدي اتحرك.
-      return (source === 'cash' || source === 'cash_drawer') ? -amount : 0;
-    case 'pending_goods':
-      return source === 'cash' ? -amount : 0;
-    case 'branch_receive':
-      return source === 'cash' ? -amount : 0;
-    default:
-      // افتتاحي/تحويل بضاعة لفرع/مرتجع مورد/تسليم للمحل: مفيش نقدي.
-      return 0;
-  }
+// منتجات بأكواد: الكود مفتاحه من غير حساسية لحالة الحروف الإنجليزية،
+// والعدد على الرف بيتحسب من الافتتاحي والحركات المصنفة مش رقم يدوي.
+function normalizeProductCode_(code) {
+  return String(code === null || code === undefined ? '' : code)
+    .trim().replace(/\s+/g, ' ').slice(0, 64);
 }
-function computeCapital_(transactions, capitalBase) {
-  if (!capitalBase || !isFinite(Number(capitalBase.amount)) ||
-      !capitalBase.cutoff) return null;
-  var cutoff = Date.parse(capitalBase.cutoff);
-  if (!isFinite(cutoff)) return null;
-  var total = Number(capitalBase.amount);
+function productCodeKey_(code) {
+  return normalizeProductCode_(code).toUpperCase();
+}
+function productNumber_(value, label, required) {
+  if (value === null || value === undefined || value === '') {
+    if (required) throw new Error(label + ' لازم يتكتب.');
+    return 0;
+  }
+  var n = Number(String(value).replace(/[,،٬]/g, ''));
+  if (!isFinite(n) || n < 0) {
+    throw new Error(label + ' لازم يكون رقم صفر أو أكبر.');
+  }
+  return Math.round(n * 100) / 100;
+}
+function normalizeProductInput_(input) {
+  input = input || {};
+  var code = normalizeProductCode_(input.code);
+  var name = String(input.name || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  if (!code) throw new Error('اكتب كود المنتج.');
+  if (/[,\t;|]/.test(code)) {
+    throw new Error('كود المنتج «' + code + '» فيه علامة مش مسموحة (فاصلة أو ; أو |).');
+  }
+  if (!name) throw new Error('اكتب اسم المنتج صاحب الكود «' + code + '».');
+  var cost = productNumber_(input.cost, 'تكلفة المنتج «' + code + '»', true);
+  var salePrice = productNumber_(input.salePrice,
+    'سعر بيع المنتج «' + code + '»', false);
+  var openingQty = input.openingQty === null ||
+      input.openingQty === undefined || input.openingQty === ''
+    ? 0 : Number(String(input.openingQty).replace(/[,،٬]/g, ''));
+  if (!isFinite(openingQty) || openingQty < 0 || openingQty > MAX_QTY_) {
+    throw new Error('العدد الافتتاحي للمنتج «' + code +
+      '» لازم يكون صفر أو أكبر وفي حدود العدد المسموح.');
+  }
+  if (cost > MAX_UNIT_PRICE_ || salePrice > MAX_UNIT_PRICE_) {
+    throw new Error('تكلفة أو سعر بيع المنتج «' + code +
+      '» أكبر من الحد الأقصى لسعر الوحدة.');
+  }
+  return {
+    code: code, name: name, cost: cost, salePrice: salePrice,
+    openingQty: openingQty
+  };
+}
+function validateProductList_(products) {
+  var seen = {};
+  return (products || []).map(function (input) {
+    var product = normalizeProductInput_(input);
+    var key = productCodeKey_(product.code);
+    if (seen[key]) {
+      throw new Error('كود المنتج «' + product.code + '» مكرر. كل كود لمنتج واحد بس.');
+    }
+    seen[key] = true;
+    return product;
+  });
+}
+function productImportSplitLine_(line) {
+  // الفاصل هو الأكثر تكراراً بره علامات الاقتباس، عشان اسم منتج فيه
+  // | أو ; ما يبوظش سطر CSV فواصله هي الفاصل الحقيقي.
+  var counts = { '\t': 0, ',': 0, ';': 0, '|': 0 };
+  var inQuotes = false;
+  for (var j = 0; j < line.length; j++) {
+    var c = line.charAt(j);
+    if (c === '"') {
+      if (inQuotes && line.charAt(j + 1) === '"') j++;
+      else inQuotes = !inQuotes;
+    } else if (!inQuotes && counts[c] !== undefined) counts[c]++;
+  }
+  var delimiter = ',';
+  ['\t', ',', ';', '|'].forEach(function (candidate) {
+    if (counts[candidate] > counts[delimiter]) delimiter = candidate;
+  });
+  var cells = [], cell = '', quoted = false;
+  for (var i = 0; i < line.length; i++) {
+    var ch = line.charAt(i);
+    if (quoted) {
+      if (ch === '"' && line.charAt(i + 1) === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === delimiter) { cells.push(cell.trim()); cell = ''; }
+    else cell += ch;
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+function parseProductImport_(text) {
+  var products = [], errors = [], seen = {};
+  var lines = String(text || '').replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
+  lines.forEach(function (line, index) {
+    var row = index + 1;
+    if (!line.trim()) return;
+    var cells = productImportSplitLine_(line).map(function (cell) {
+      return cell.replace(/[٠-٩]/g, function (d) {
+        return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      }).replace(/[۰-۹]/g, function (d) {
+        return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+      });
+    });
+    var joined = cells.join(' ').toLowerCase();
+    if (row <= 2 && (joined.indexOf('كود') >= 0 || joined.indexOf('code') >= 0) &&
+        (joined.indexOf('اسم') >= 0 || joined.indexOf('name') >= 0 ||
+          joined.indexOf('تكلف') >= 0 || joined.indexOf('cost') >= 0)) return;
+    if (cells.length < 3 || cells.length > 5) {
+      errors.push('سطر ' + row + ': لازم 3 لحد 5 خانات (كود، اسم، تكلفة، سعر بيع، عدد افتتاحي).');
+      return;
+    }
+    try {
+      var product = normalizeProductInput_({
+        code: cells[0], name: cells[1], cost: cells[2],
+        salePrice: cells[3] || '', openingQty: cells[4] || ''
+      });
+      var key = productCodeKey_(product.code);
+      if (seen[key]) {
+        errors.push('سطر ' + row + ': كود «' + product.code + '» مكرر في الاستيراد.');
+        return;
+      }
+      seen[key] = true;
+      products.push(product);
+    } catch (err) {
+      errors.push('سطر ' + row + ': ' + err.message);
+    }
+  });
+  if (!products.length && !errors.length) {
+    errors.push('مفيش منتجات في النص. الصق سطور: كود، اسم، تكلفة، سعر بيع، عدد افتتاحي.');
+  }
+  return { products: products, errors: errors };
+}
+function codedItems_(tx) {
+  return ((tx && tx.items) || []).filter(function (it) {
+    return it && normalizeProductCode_(it.code);
+  });
+}
+function computeProductStock_(products, transactions) {
+  var stock = {};
+  (products || []).forEach(function (input) {
+    var code = normalizeProductCode_(input && input.code);
+    if (!code) return;
+    var key = productCodeKey_(code);
+    var cost = input.cost === null || input.cost === undefined
+      ? null : Number(input.cost) || 0;
+    var openingQty = Number(input.openingQty) || 0;
+    stock[key] = {
+      code: code, name: String(input.name || ''),
+      cost: cost, salePrice: input.salePrice === null ||
+        input.salePrice === undefined ? null : Number(input.salePrice) || 0,
+      openingQty: openingQty, qty: openingQty,
+      avgCost: cost,
+      value: cost === null ? null : Math.round(openingQty * cost * 100) / 100
+    };
+  });
   (transactions || []).forEach(function (tx) {
-    // الاعتماد على وقت إنشاء الحركة مش تاريخها: حركة جديدة بتاريخ
-    // قديم تتحسب، وحركة قديمة اتعدلت أو اتحذفت ما تحركش رأس المال.
-    var created = Date.parse(tx && tx.createdAt);
-    if (isFinite(created) && created > cutoff) total += cashFlowEffect_(tx);
+    codedItems_(tx).forEach(function (it) {
+      var entry = stock[productCodeKey_(it.code)];
+      if (!entry) return;
+      var qty = it.qty === null || it.qty === undefined ? 1 : Number(it.qty) || 0;
+      var unit = null;
+      var sign = 0;
+      if (tx.kind === 'stock_in' || tx.kind === 'branch_receive') {
+        sign = 1; unit = Number(it.price) || 0;
+      } else if (tx.kind === 'sale' || tx.kind === 'sale_return') {
+        sign = tx.kind === 'sale' ? -1 : 1;
+        unit = it.costPrice === null || it.costPrice === undefined
+          ? entry.avgCost : Number(it.costPrice) || 0;
+      } else if (tx.kind === 'branch_transfer' ||
+          tx.kind === 'supplier_return') {
+        sign = -1; unit = Number(it.price) || 0;
+      } else return;
+      entry.qty = Math.round((entry.qty + sign * qty) * 1000000) / 1000000;
+      if (entry.value !== null && unit !== null && unit !== undefined) {
+        entry.value = Math.round((entry.value + sign * qty * unit) * 100) / 100;
+      }
+      if (entry.qty > 0 && entry.value !== null) {
+        entry.avgCost = entry.value / entry.qty;
+      }
+    });
+  });
+  return stock;
+}
+function classifiedInventoryValue_(products, transactions) {
+  var stock = computeProductStock_(products, transactions);
+  var total = 0, hasValue = false;
+  Object.keys(stock).forEach(function (key) {
+    if (stock[key].value !== null) {
+      total += stock[key].value;
+      hasValue = true;
+    }
+  });
+  return hasValue ? Math.round(total * 100) / 100 : null;
+}
+function importedProductsValue_(products) {
+  var total = 0;
+  (products || []).forEach(function (product) {
+    total += Math.round((Number(product.openingQty) || 0) *
+      (Number(product.cost) || 0) * 100) / 100;
   });
   return Math.round(total * 100) / 100;
+}
+// تسوية استيراد الجرد: الهدف قيمة البضاعة المصنفة بعد الاستيراد
+// (المصنفة الموجودة + إجمالي الشيت المستورد). في أول استيراد الهدف
+// هو إجمالي الشيت بالظبط. الفرق الموقّع هو مبلغ حركة التسوية.
+function inventoryAdjustmentForImport_(existingProducts, transactions,
+    importedProducts) {
+  var classifiedBefore = classifiedInventoryValue_(
+    existingProducts || [], transactions || []);
+  classifiedBefore = classifiedBefore === null ? 0 : classifiedBefore;
+  var importedValue = importedProductsValue_(importedProducts || []);
+  var inventoryBefore = Math.round(
+    computeBalances_(transactions || []).inventory * 100) / 100;
+  var inventoryTarget = Math.round(
+    (classifiedBefore + importedValue) * 100) / 100;
+  return {
+    classifiedBefore: classifiedBefore,
+    importedValue: importedValue,
+    inventoryBefore: inventoryBefore,
+    inventoryTarget: inventoryTarget,
+    amount: Math.round((inventoryTarget - inventoryBefore) * 100) / 100
+  };
+}
+function assertProductStockAvailable_(products, transactions, candidate, excludeId) {
+  var touched = {};
+  codedItems_(candidate).forEach(function (it) {
+    touched[productCodeKey_(it.code)] = true;
+  });
+  (transactions || []).forEach(function (tx) {
+    if (excludeId && tx.id === excludeId) {
+      codedItems_(tx).forEach(function (it) {
+        touched[productCodeKey_(it.code)] = true;
+      });
+    }
+  });
+  if (!Object.keys(touched).length) return true;
+  var before = computeProductStock_(products,
+    (transactions || []).filter(function (tx) { return tx.id !== excludeId; }));
+  var list = (transactions || []).filter(function (tx) {
+    return tx.id !== excludeId &&
+      !(candidate && candidate.id && tx.id === candidate.id);
+  });
+  if (candidate) list.push(candidate);
+  var after = computeProductStock_(products, list);
+  Object.keys(touched).forEach(function (key) {
+    var entry = after[key];
+    if (entry && entry.qty < -0.000001) {
+      var available = before[key] ? Math.max(before[key].qty, 0) : 0;
+      throw new Error('المتاح على الرف من «' + entry.name + '» (' +
+        entry.code + ') هو ' + available +
+        ' بس، فما ينفعش تطلع أكتر من كده. راجع العدد أو ضيف بضاعة الأول.');
+    }
+  });
+  return true;
+}
+
+// إجمالي مبيعات وربح المنتجات بالكود (كل الوقت أو أي قائمة حركات):
+// المبيعات صافي بعد مرتجعات بالكود، والربح سعر البيع ناقص التكلفة
+// المسجلة وقت البيعة ناقص فرق المرتجع.
+function productSalesTotals_(transactions) {
+  var sales = 0, returns = 0, profit = 0;
+  (transactions || []).forEach(function (tx) {
+    if (!codedItems_(tx).length) return;
+    var amount = Number(tx.amount) || 0;
+    var cost = tx.cost === null || tx.cost === undefined
+      ? amount : Number(tx.cost) || 0;
+    if (tx.kind === 'sale') {
+      sales += amount;
+      profit += amount - cost;
+    } else if (tx.kind === 'sale_return') {
+      returns += amount;
+      profit -= amount - cost;
+    }
+  });
+  return {
+    sales: Math.round(sales * 100) / 100,
+    returns: Math.round(returns * 100) / 100,
+    netSales: Math.round((sales - returns) * 100) / 100,
+    profit: Math.round(profit * 100) / 100
+  };
 }
 // LOGIC_END
 
@@ -1369,7 +1677,10 @@ var state = {
   users: [],
   mustChange: false,
   transactions: [],
-  capitalBase: null, // بداية رأس المال من الباك إند؛ null للمخفي/باك إند قديم
+  products: [],
+  productImportPreview: [],
+  productImportAdjust: false,
+  productBusy: false,
   summaryTab: 'today', // today | month
   summaryDate: '', // فاضي = النهاردة؛ أو تاريخ يوم معين للبحث في الملخص
   saleMode: 'cash', // cash | visa | instapay | vodafone | split
@@ -1394,10 +1705,6 @@ function isMaskedViewer() { return state.role === 'masked_viewer'; }
 var MASKED_AMOUNT = '••••';
 function displayMoney_(value) {
   return isMaskedViewer() ? MASKED_AMOUNT : formatMoney_(value);
-}
-function capitalValue_() {
-  if (isMaskedViewer()) return null;
-  return computeCapital_(state.transactions, state.capitalBase);
 }
 function roleLabel(role) {
   if (role === 'admin') return 'أدمن';
@@ -1426,6 +1733,12 @@ function syncOperationLocks_() {
   document.querySelectorAll(
     '#users-card button, #create-viewer-submit, #reset-viewer-submit'
   ).forEach(function (btn) { btn.disabled = state.userBusy; });
+  document.querySelectorAll(
+    '#products-card button, #products-card input, #products-card textarea'
+  ).forEach(function (btn) {
+    if (btn.id === 'product-search') return;
+    btn.disabled = state.productBusy || txBusy;
+  });
   var auditBtn = $('audit-refresh-btn');
   if (auditBtn) auditBtn.disabled = state.auditLoading;
 }
@@ -1473,13 +1786,14 @@ function clearAppDom_() {
   // جلسة/دخول مستخدم جديد، عشان مبالغ اللي قبله ما تفضلش في الصفحة.
   ['bal-inventory', 'bal-cash', 'bal-visa', 'bal-instapay', 'bal-vodafone',
    'bal-branch-faisal', 'bal-branch-heliopolis', 'bal-suppliers',
-   'bal-deliveries', 'bal-pending', 'bal-total', 'bal-capital',
+   'bal-deliveries', 'bal-pending', 'bal-total',
    'bal-branch-owed', 'bal-outside'].forEach(function (id) {
     var el = $(id);
     if (el) el.textContent = '0';
   });
   ['suppliers-list', 'pending-list', 'deliveries-list', 'summary-body',
-   'tx-list', 'users-list', 'audit-list', 'tx-fields', 'print-sheet']
+   'tx-list', 'users-list', 'audit-list', 'tx-fields', 'print-sheet',
+   'products-list', 'product-import-preview']
     .forEach(function (id) {
       var el = $(id);
       if (el) el.innerHTML = '';
@@ -1491,6 +1805,16 @@ function clearAppDom_() {
   });
   var modal = $('tx-modal');
   if (modal) modal.classList.add('hidden');
+  var productSearch = $('product-search');
+  if (productSearch) productSearch.value = '';
+  var productImportText = $('product-import-text');
+  if (productImportText) productImportText.value = '';
+  var productImportPreview = $('product-import-preview');
+  if (productImportPreview) productImportPreview.classList.add('hidden');
+  var productImportBtn = $('product-import-btn');
+  if (productImportBtn) productImportBtn.classList.add('hidden');
+  state.productImportPreview = [];
+  state.productImportAdjust = false;
   var search = $('filter-search');
   if (search) search.value = '';
   var kind = $('filter-kind');
@@ -1504,7 +1828,8 @@ function clearSessionData_() {
   state.role = '';
   state.users = [];
   state.transactions = [];
-  state.capitalBase = null;
+  state.products = [];
+  state.productImportPreview = [];
   state.audit = [];
   state.auditError = '';
   state.mustChange = false;
@@ -1539,8 +1864,9 @@ function setSessionUser(user) {
     // مستخدم أو دور مختلف: كاش وDOM اللي قبله يتمسحوا قبل أي عرض جديد.
     clearCache();
     state.transactions = [];
-    state.capitalBase = null;
-    state.users = [];
+    state.products = [];
+    state.productImportPreview = [];
+      state.users = [];
     state.audit = [];
     state.showingCache = false;
     bumpDataVersion_();
@@ -1568,6 +1894,8 @@ function applyRoleUi() {
   if (usersCard) usersCard.classList.toggle('hidden', !isAdmin());
   var auditCard = $('audit-card');
   if (auditCard) auditCard.classList.toggle('hidden', !isAdmin());
+  var productTools = $('product-admin-tools');
+  if (productTools) productTools.classList.toggle('hidden', !isAdmin());
   var opening = $('opening-empty');
   if (opening && !isAdmin()) opening.classList.add('hidden');
   ['print-btn', 'export-summary-btn', 'export-btn', 'export-all-btn', 'export-hint'].forEach(function (id) {
@@ -1580,12 +1908,12 @@ function applyRoleUi() {
 
 // CACHE_LOGIC_START — دوال نقية لاختبار الكاش والتحديث المحلي.
 var CACHE_TTL_MS_ = 24 * 60 * 60 * 1000; // الكاش المحلي صالح يوم واحد بس.
-function makeCachePayload_(transactions, updatedAt, username, role, capitalBase) {
+function makeCachePayload_(transactions, updatedAt, username, role, products) {
   return {
-    v: 3, updatedAt: Number(updatedAt) || Date.now(),
+    v: 5, updatedAt: Number(updatedAt) || Date.now(),
     username: String(username || '').toLowerCase(), role: role || '',
     transactions: transactions || [],
-    capitalBase: capitalBase || null
+    products: products || []
   };
 }
 function parseCachePayload_(raw, username, role, now) {
@@ -1595,24 +1923,19 @@ function parseCachePayload_(raw, username, role, now) {
     // كاش v1 من قبل نظام المستخدمين كان للأدمن بس.
     var owner = data.v === 1 ? 'admin' : String(data.username || '').toLowerCase();
     var ownerRole = data.v === 1 ? 'admin' : String(data.role || '');
-    if (data.v !== 1 && data.v !== 2 && data.v !== 3) return null;
+    if ([1, 2, 3, 4, 5].indexOf(data.v) < 0) return null;
     if (username && owner !== String(username).toLowerCase()) return null;
     if (role && ownerRole && ownerRole !== role) return null;
     var updatedAt = Number(data.updatedAt) || 0;
     var nowMs = Number(now) || Date.now();
     if (!updatedAt || nowMs - updatedAt > CACHE_TTL_MS_ ||
         updatedAt - nowMs > 60000) return null;
-    var capitalBase = null;
-    if (data.v === 3 && data.capitalBase &&
-        isFinite(Number(data.capitalBase.amount)) && data.capitalBase.cutoff) {
-      capitalBase = {
-        amount: Number(data.capitalBase.amount),
-        cutoff: String(data.capitalBase.cutoff)
-      };
-    }
+    // كاش v3/v4 كان فيه capitalBase لكارت اتشال؛ بيتجاهل بأمان.
     return {
       updatedAt: updatedAt, transactions: data.transactions,
-      username: owner, role: ownerRole, capitalBase: capitalBase
+      username: owner, role: ownerRole,
+      products: (data.v === 4 || data.v === 5) && Array.isArray(data.products)
+        ? data.products : []
     };
   } catch (e) { return null; }
 }
@@ -1826,7 +2149,7 @@ function saveCache() {
   state.cacheUpdatedAt = Date.now();
   try {
     localStorage.setItem(CACHE_KEY,
-      JSON.stringify(makeCachePayload_(state.transactions, state.cacheUpdatedAt, state.username, state.role, state.capitalBase)));
+      JSON.stringify(makeCachePayload_(state.transactions, state.cacheUpdatedAt, state.username, state.role, state.products)));
   } catch (e) { /* الكاش اختياري؛ الحفظ على السيرفر هو الأساس. */ }
 }
 function clearCache() {
@@ -1855,7 +2178,7 @@ function showCachedData() {
   if (!state.token) return false;
   var cached = readCache();
   if (!cached) return false;
-  state.capitalBase = cached.capitalBase || null;
+  state.products = cached.products || [];
   applyTransactions(cached.transactions, cached.updatedAt);
   state.showingCache = true;
   var when = formatCacheTime(cached.updatedAt);
@@ -1939,9 +2262,9 @@ function loadData() {
       return loadData();
     }
     if (data.user) setSessionUser(data.user);
-    // باك إند قديم ما بيبعتش capital: الكارت يعرض شرطة مش رقم غلط،
-    // والمخفي بيوصله null فبيشوف نجوم.
-    state.capitalBase = data.capital || null;
+    // باك إند قديم ممكن يبعت capital زيادة؛ الواجهة بتتجاهله لأن
+    // رأس المال هو الإجمالي نفسه ومفيش كارت نقدي منفصل.
+    state.products = Array.isArray(data.products) ? data.products : [];
     if (Array.isArray(data.users)) { state.users = data.users; renderUsers(); }
     state.showingCache = false;
     applyTransactions(data.transactions || []);
@@ -2062,6 +2385,7 @@ function clampSummaryDate_(dateStr, today) {
 function summarizePeriod_(transactions, startDate, endDate) {
   var s = {
     salesTotal: 0, salesCash: 0, salesVisa: 0, salesInstapay: 0, salesVodafone: 0,
+    salesProfit: 0, codedSalesTotal: 0, codedSalesProfit: 0,
     externalProfit: 0, externalProfitCash: 0, externalProfitVisa: 0,
     externalProfitInstapay: 0, externalProfitVodafone: 0,
     collected: 0, collectedNet: 0, collectedVisa: 0, collectedInstapay: 0,
@@ -2095,7 +2419,7 @@ function summarizePeriod_(transactions, startDate, endDate) {
     outsideOut: 0, outsideOutLoan: 0, outsideOutDelivery: 0,
     outsideReceived: 0, outsideReceivedCash: 0, outsideReceivedVisa: 0,
     outsideReceivedInstapay: 0, outsideReceivedVodafone: 0,
-    dailySales: {}, salesDays: 0, bestDay: '', bestDaySales: 0,
+    inventoryAdjustment: 0, dailySales: {}, salesDays: 0, bestDay: '', bestDaySales: 0,
     avgDailySales: 0, netDrawer: 0, closing: null
   };
   WITHDRAWAL_CATEGORIES.forEach(function (c) { s.withdrawalsByCategory[c] = 0; });
@@ -2105,6 +2429,13 @@ function summarizePeriod_(transactions, startDate, endDate) {
     var amount = Number(tx.amount) || 0;
     if (tx.kind === 'sale') {
       s.salesTotal += amount;
+      var saleCost = tx.cost === null || tx.cost === undefined || tx.cost === ''
+        ? amount : Number(tx.cost) || 0;
+      s.salesProfit += amount - saleCost;
+      if ((tx.items || []).some(function (it) { return it && it.code; })) {
+        s.codedSalesTotal += amount;
+        s.codedSalesProfit += amount - saleCost;
+      }
       s.salesCash += Number(tx.cashAmount) || 0;
       s.salesVisa += Number(tx.visaAmount) || 0;
       s.salesInstapay += Number(tx.instapayAmount) || 0;
@@ -2177,6 +2508,13 @@ function summarizePeriod_(transactions, startDate, endDate) {
       } else s.branchPaidCash += amount;
     } else if (tx.kind === 'sale_return') {
       s.salesReturns += amount;
+      var returnCost = tx.cost === null || tx.cost === undefined || tx.cost === ''
+        ? amount : Number(tx.cost) || 0;
+      s.salesProfit -= amount - returnCost;
+      if ((tx.items || []).some(function (it) { return it && it.code; })) {
+        s.codedSalesTotal -= amount;
+        s.codedSalesProfit -= amount - returnCost;
+      }
       if (tx.source === 'visa') s.salesReturnsVisa += amount;
       else if (tx.source === 'instapay') s.salesReturnsInstapay += amount;
       else if (tx.source === 'vodafone') s.salesReturnsVodafone += amount;
@@ -2222,6 +2560,9 @@ function summarizePeriod_(transactions, startDate, endDate) {
         if (tx.category === 'سلفة') s.outsideOutLoan += amount;
         else s.outsideOutDelivery += amount;
       }
+    } else if (tx.kind === 'inventory_adjustment') {
+      // تسوية جرد: تظهر لوحدها وما تدخلش مبيعات/ربح/درج.
+      s.inventoryAdjustment += amount;
     } else if (tx.kind === 'outside_receive') {
       s.outsideReceived += amount;
       if (walletKey_(tx.source) === 'visa') s.outsideReceivedVisa += amount;
@@ -2364,6 +2705,8 @@ function summaryPresenceDetail_(cur, kind) {
       label = [tx.party || tx.note, tx.category,
         'دخل ' + (SOURCE_LABELS[tx.source] || tx.source || '')]
         .filter(Boolean).join(' — ');
+    } else if (kind === 'inventory_adjustment') {
+      label = tx.category || 'جرد منتجات';
     } else if (kind === 'supplier_return' || kind === 'supplier_settle') {
       label = [tx.supplier, tx.category,
         tx.purchaser ? 'متابع: ' + tx.purchaser : ''].filter(Boolean).join(' — ');
@@ -2416,7 +2759,7 @@ function renderSummary() {
     .join(' • ');
   if (isMaskedViewer()) withdrawalDetail = summaryPresenceDetail_(cur, 'withdrawal');
   var html = '<p class="summary-date">' + esc(cur.dateLabel) + '</p>' +
-    '<div class="summary-hero"><div class="label">إجمالي مبيعات ' + periodWord +
+    '<div class="summary-hero"><div class="label">قيمة مبيعات ' + periodWord +
     '</div><div class="value">' + displayMoney_(s.salesTotal) +
     '</div><div class="unit">' + (isMaskedViewer() ? 'المبلغ مخفي' : 'جنيه') +
     '</div></div>' +
@@ -2461,6 +2804,16 @@ function renderSummary() {
           formatMoney_(s.salesReturnsInstapay) + ' • فودافون كاش ' +
           formatMoney_(s.salesReturnsVodafone), s.salesReturns) +
     row('#2e1065', 'صافي المبيعات', 'المبيعات ناقص مرتجعات المبيعات', s.netSales) +
+    row('#15803d', 'قيمة الربح',
+      isMaskedViewer() ? 'المبلغ مخفي'
+        : 'سعر البيع ناقص التكلفة المسجلة؛ بيعة من غير تكلفة ربحها صفر',
+      s.salesProfit) +
+    row('#7c3aed', 'قيمة مبيعات المنتجات بالكود',
+      isMaskedViewer() ? 'المبلغ مخفي' : 'صافي بعد مرتجعات بالكود في الفترة',
+      s.codedSalesTotal) +
+    row('#7c3aed', 'قيمة ربح المنتجات بالكود',
+      isMaskedViewer() ? 'المبلغ مخفي' : 'سعر بيع المنتجات ناقص تكلفتها في الفترة',
+      s.codedSalesProfit) +
     row('#d97706', 'ربح بضاعة خارجية',
       isMaskedViewer() ? summaryPresenceDetail_(cur, 'external_profit')
         : 'نقدي ' + formatMoney_(s.externalProfitCash) + ' • فيزا ' +
@@ -2551,6 +2904,10 @@ function renderSummary() {
           ' • إنستا باي ' + formatMoney_(s.outsideReceivedInstapay) +
           ' • فودافون كاش ' + formatMoney_(s.outsideReceivedVodafone),
       s.outsideReceived) +
+    row('#7c3aed', 'تسوية قيمة البضاعة حسب جرد المنتجات',
+      isMaskedViewer() ? summaryPresenceDetail_(cur, 'inventory_adjustment')
+        : 'فرق الجرد بس — مش بيع ولا ربح ولا إضافة بضاعة',
+      s.inventoryAdjustment) +
     '</div>' +
     '<div class="summary-net"><span class="name">صافي حركة الدرج ' + periodWord +
     '<small>' + (isMaskedViewer() ? 'المبلغ مخفي'
@@ -2575,29 +2932,236 @@ function renderSummary() {
       displayMoney_(s.closing.branchFaisal) + '</div></div>' +
     '<div class="summary-close-card"><div class="label">عند مصر الجديدة</div><div class="value">' +
       displayMoney_(s.closing.branchHeliopolis) + '</div></div>' +
-    '<div class="summary-close-card"><div class="label">للفروع عندي (بيتخصم من الإجمالي)</div><div class="value">' +
+    '<div class="summary-close-card"><div class="label">للفروع عندي (بيتخصم من رأس المال)</div><div class="value">' +
       displayMoney_(s.closing.branchOwedTotal) + '</div></div>' +
     '<div class="summary-close-card"><div class="label">عند الموردين</div><div class="value">' +
       displayMoney_(s.closing.suppliersTotal) + '</div></div>' +
     '<div class="summary-close-card"><div class="label">بضاعة لسه ما وصلتش</div><div class="value">' +
       displayMoney_(s.closing.pendingTotal) + '</div></div>' +
-    '<div class="summary-close-card"><div class="label">تسليمات المحل (بره الإجمالي)</div><div class="value">' +
+    '<div class="summary-close-card"><div class="label">تسليمات المحل (بره رأس المال)</div><div class="value">' +
       displayMoney_(s.closing.deliveriesTotal) + '</div></div>' +
-    '<div class="summary-close-card"><div class="label">فلوسي بره (بره الإجمالي)</div><div class="value">' +
+    '<div class="summary-close-card"><div class="label">فلوسي بره (بره رأس المال)</div><div class="value">' +
       displayMoney_(s.closing.outsideTotal) + '</div></div>' +
-    '<div class="summary-close-card"><div class="label">الإجمالي</div><div class="value">' +
+    '<div class="summary-close-card"><div class="label">رأس المال</div><div class="value">' +
       displayMoney_(s.closing.total) + '</div></div>' +
-    '<div class="summary-close-card"><div class="label">رأس المال الحالي</div><div class="value">' +
-      (isMaskedViewer() ? MASKED_AMOUNT
-        : capitalValue_() === null ? '—' : formatMoney_(capitalValue_())) +
-      '</div></div>' +
     '</div>';
   $('summary-body').innerHTML = html;
+}
+
+function productStockMap_() {
+  return computeProductStock_(state.products || [], state.transactions || []);
+}
+function renderProducts_() {
+  var list = $('products-list');
+  if (!list) return;
+  var tools = $('product-admin-tools');
+  if (tools) tools.classList.toggle('hidden', !isAdmin());
+  var note = $('products-note');
+  if (note) {
+    note.textContent = isAdmin()
+      ? 'سجّل المنتج مرة واحدة بالكود والتكلفة، وبعدين البيع وإضافة البضاعة بالكود هيحسبوا الرف والتكلفة والربح لوحدهم. البيع من غير كود يفضل شغال زي ما هو.'
+      : isMaskedViewer()
+        ? 'دي قائمة الأكواد والعدد على الرف بس؛ التكلفة وسعر البيع مش ظاهرين لحسابك.'
+        : 'دي قائمة المنتجات والتكلفة والعدد على الرف. الإضافة والتعديل للأدمن بس.';
+  }
+  var statInventory = $('product-stat-inventory');
+  var statSales = $('product-stat-sales');
+  var statProfit = $('product-stat-profit');
+  if (statInventory && statSales && statProfit) {
+    if (isMaskedViewer()) {
+      statInventory.textContent = MASKED_AMOUNT;
+      statSales.textContent = MASKED_AMOUNT;
+      statProfit.textContent = MASKED_AMOUNT;
+    } else {
+      var totals = productSalesTotals_(state.transactions || []);
+      statInventory.textContent = formatMoney_(
+        classifiedInventoryValue_(state.products || [], state.transactions || []));
+      statSales.textContent = formatMoney_(totals.netSales);
+      statProfit.textContent = formatMoney_(totals.profit);
+    }
+  }
+  var query = normalizeArabic_($('product-search') ? $('product-search').value : '');
+  var stock = productStockMap_();
+  var products = (state.products || []).filter(function (product) {
+    if (!query) return true;
+    return normalizeArabic_(product.code).indexOf(query) >= 0 ||
+      normalizeArabic_(product.name).indexOf(query) >= 0;
+  });
+  if (!products.length) {
+    list.innerHTML = '<p class="muted small">' +
+      ((state.products || []).length
+        ? 'مفيش منتج مطابق للبحث ده.'
+        : 'لسه مفيش منتجات متسجلة بالأكواد. البيع والإضافة من غير كود شغالين زي ما هم.') +
+      '</p>';
+    return;
+  }
+  list.innerHTML = products.map(function (product) {
+    var entry = stock[productCodeKey_(product.code)] || { qty: 0, avgCost: product.cost };
+    var qty = Math.round(entry.qty * 1000) / 1000;
+    var meta = 'المتاح على الرف: ' + qty;
+    if (!isMaskedViewer()) {
+      meta += ' • متوسط التكلفة: ' + formatMoney_(entry.avgCost || 0) + ' جنيه';
+      if (Number(product.salePrice) > 0) {
+        meta += ' • سعر البيع المقترح: ' + formatMoney_(product.salePrice) + ' جنيه';
+      }
+    }
+    return '<div class="product-row">' +
+      '<div class="who"><div><span class="code">' + esc(product.code) +
+      '</span> — ' + esc(product.name) + '</div>' +
+      '<div class="muted small">' + esc(meta) + '</div></div>' +
+      (isMaskedViewer() ? '' :
+        '<div class="amount">' + formatMoney_(product.cost) + '</div>') +
+      (isAdmin()
+        ? '<button type="button" class="btn secondary small" data-product-edit="' +
+          esc(product.code) + '">تعديل</button>' +
+          '<button type="button" class="btn danger small" data-product-delete="' +
+          esc(product.code) + '">حذف</button>'
+        : '') +
+      '</div>';
+  }).join('');
+}
+function resetProductForm_() {
+  $('product-form').reset();
+  $('product-original-code').value = '';
+  $('product-opening-qty').value = '0';
+  $('product-form-title').textContent = 'إضافة منتج';
+  $('product-submit').textContent = 'حفظ المنتج';
+  $('product-cancel').classList.add('hidden');
+}
+function fillProductForm_(code) {
+  var product = (state.products || []).filter(function (p) {
+    return productCodeKey_(p.code) === productCodeKey_(code);
+  })[0];
+  if (!product) return;
+  $('product-original-code').value = product.code;
+  $('product-code').value = product.code;
+  $('product-name').value = product.name;
+  $('product-cost').value = product.cost;
+  $('product-sale-price').value = product.salePrice || '';
+  $('product-opening-qty').value = product.openingQty || 0;
+  $('product-form-title').textContent = 'تعديل منتج ' + product.code;
+  $('product-submit').textContent = 'حفظ التعديل';
+  $('product-cancel').classList.remove('hidden');
+  $('product-code').focus();
+}
+function clearProductImportPreview_() {
+  state.productImportPreview = [];
+  state.productImportAdjust = false;
+  var box = $('product-import-preview');
+  if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
+  var btn = $('product-import-btn');
+  if (btn) btn.classList.add('hidden');
+}
+function previewProductImport_() {
+  var parsed = parseProductImport_($('product-import-text').value);
+  var box = $('product-import-preview');
+  var btn = $('product-import-btn');
+  if (parsed.errors.length) {
+    state.productImportPreview = [];
+    state.productImportAdjust = false;
+    box.innerHTML = '<strong>راجع السطور دي الأول:</strong><br>' +
+      parsed.errors.map(esc).join('<br>');
+    box.classList.remove('hidden');
+    btn.classList.add('hidden');
+    return;
+  }
+  if (!parsed.products.length) {
+    state.productImportPreview = [];
+    state.productImportAdjust = false;
+    box.textContent = 'مفيش منتجات في النص ده. الصق سطر لكل منتج: كود، اسم، تكلفة، سعر بيع، عدد.';
+    box.classList.remove('hidden');
+    btn.classList.add('hidden');
+    return;
+  }
+  var existing = {};
+  (state.products || []).forEach(function (p) {
+    existing[productCodeKey_(p.code)] = p;
+  });
+  var duplicates = parsed.products.filter(function (p) {
+    return existing[productCodeKey_(p.code)];
+  });
+  if (duplicates.length) {
+    state.productImportPreview = [];
+    state.productImportAdjust = false;
+    box.innerHTML = '<strong>الأكواد دي موجودة أصلاً، فالاستيراد هيقف:</strong><br>' +
+      duplicates.map(function (p) {
+        return esc(p.code + ' — ' + existing[productCodeKey_(p.code)].name);
+      }).join('<br>');
+    box.classList.remove('hidden');
+    btn.classList.add('hidden');
+    return;
+  }
+  state.productImportPreview = parsed.products;
+  state.productImportAdjust = false;
+  var adjustment = inventoryAdjustmentForImport_(
+    state.products || [], state.transactions || [], parsed.products);
+  var hasOpeningQty = parsed.products.some(function (p) {
+    return Number(p.openingQty) > 0;
+  });
+  box.innerHTML = '<strong>معاينة: ' + parsed.products.length + ' منتج جاهز للاستيراد</strong><br>' +
+    'إجمالي الشيت بسعر الدخول: <strong>' +
+    formatMoney_(adjustment.importedValue) + ' جنيه</strong>' +
+    ' • قيمة بضاعة المحل الحالية: ' +
+    formatMoney_(adjustment.inventoryBefore) + ' جنيه<br>' +
+    parsed.products.slice(0, 20).map(function (p) {
+      return esc(p.code + ' — ' + p.name + ' • تكلفة ' +
+        formatMoney_(p.cost) +
+        (p.salePrice ? ' • بيع ' + formatMoney_(p.salePrice) : '') +
+        ' • عدد افتتاحي ' + (p.openingQty || 0));
+    }).join('<br>') +
+    (parsed.products.length > 20
+      ? '<br>و' + (parsed.products.length - 20) + ' منتج كمان…'
+      : '') +
+    (hasOpeningQty
+      ? '<div style="margin-top:12px"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">' +
+        '<input id="product-import-adjust" type="checkbox" style="margin-top:4px">' +
+        '<span><strong>قيمة البضاعة تبقى إجمالي الشيت</strong><br>' +
+        '<span class="muted small">هيتسجل فرق تسوية واحد ' +
+        formatMoney_(adjustment.amount) +
+        ' جنيه، فتبقى قيمة بضاعة المحل ' +
+        formatMoney_(adjustment.inventoryTarget) +
+        ' جنيه ورأس المال يتحرك بنفس الفرق.' +
+        (adjustment.classifiedBefore > 0
+          ? ' الهدف شامل المصنفة الموجودة أصلاً ' +
+            formatMoney_(adjustment.classifiedBefore) + ' جنيه.'
+          : '') +
+        ' من غير تفعيلها الاستيراد تصنيف بس وقيمة البضاعة ما تتغيرش.</span></span></label></div>'
+      : '');
+  box.classList.remove('hidden');
+  btn.classList.remove('hidden');
+  var adjustBox = $('product-import-adjust');
+  if (adjustBox) {
+    adjustBox.addEventListener('change', function () {
+      state.productImportAdjust = adjustBox.checked;
+    });
+  }
+}
+function applyProductsResponse_(data) {
+  if (data && Array.isArray(data.products)) state.products = data.products;
+  if (data && data.adjustment) {
+    state.transactions = upsertTransactionList_(
+      state.transactions, data.adjustment);
+  }
+  bumpDataVersion_();
+  render();
+  saveCache();
 }
 
 function render() {
   var balances = computeBalances_(state.transactions);
   $('bal-inventory').textContent = displayMoney_(balances.inventory);
+  var inventoryDetail = $('bal-inventory-detail');
+  if (inventoryDetail) {
+    if (isMaskedViewer() || !(state.products || []).length) {
+      inventoryDetail.textContent = 'جنيه — رأس مال البضاعة';
+    } else {
+      var classified = classifiedInventoryValue_(state.products, state.transactions);
+      var unclassified = Math.round((balances.inventory - classified) * 100) / 100;
+      inventoryDetail.textContent = 'جنيه — منها مصنفة بأكواد ' +
+        formatMoney_(classified) + ' • وغير مصنفة ' +
+        formatMoney_(unclassified);
+    }
+  }
   $('bal-cash').textContent = displayMoney_(balances.cash);
   $('bal-visa').textContent = displayMoney_(balances.visa);
   $('bal-instapay').textContent = displayMoney_(balances.instapay);
@@ -2614,14 +3178,11 @@ function render() {
   $('bal-pending').textContent = displayMoney_(balances.pendingTotal);
   $('bal-outside').textContent = displayMoney_(balances.outsideTotal);
   $('bal-outside-detail').textContent = isMaskedViewer()
-    ? 'جنيه — سلف وتسليمات بره الإجمالي'
+    ? 'جنيه — سلف وتسليمات بره رأس المال'
     : 'جنيه — سلف ' + formatMoney_(balances.outsideLoanTotal) +
       ' • تسليمات ' + formatMoney_(balances.outsideDeliveryTotal) +
-      ' • بره الإجمالي';
+      ' • بره رأس المال';
   $('bal-total').textContent = displayMoney_(balances.total);
-  var capital = capitalValue_();
-  $('bal-capital').textContent = isMaskedViewer() ? MASKED_AMOUNT
-    : capital === null ? '—' : formatMoney_(capital);
   var inventoryCard = document.querySelector('.balance.inventory');
   var inventoryNegative = !isMaskedViewer() && balances.inventory < -0.005;
   if (inventoryCard) {
@@ -2640,6 +3201,7 @@ function render() {
   renderPending_(balances);
   renderDeliveries_(balances);
   renderOutside_(balances);
+  renderProducts_();
 
   var hasOpening = state.transactions.some(function (t) { return t.kind === 'opening'; });
   $('opening-empty').classList.toggle('hidden', hasOpening || !isAdmin());
@@ -2865,8 +3427,10 @@ function txDetail(tx) {
     }).map(function (part) { return partLabels[part] || part; });
     if (tx.kind === 'opening' || tx.kind === 'sale') {
       if (usedParts.length) parts.push(usedParts.join(' • '));
+      if ((tx.items || []).length) parts.push('البنود: ' + itemsDetail_(tx.items));
       if (tx.hasCost) parts.push('فيه تكلفة مسجلة');
     } else if (tx.kind === 'stock_in') {
+      if ((tx.items || []).length) parts.push('البنود: ' + itemsDetail_(tx.items));
       parts.push(SOURCE_LABELS[tx.source] || tx.source || '');
     } else if (tx.kind === 'collect') {
       parts.push((SOURCE_LABELS[tx.source] || 'فيزا') + ' ← نقدي');
@@ -2902,6 +3466,7 @@ function txDetail(tx) {
       parts.push('دخل ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
     } else if (tx.kind === 'sale_return') {
       parts.push('السبب: ' + (tx.category || ''));
+      if ((tx.items || []).length) parts.push('البنود: ' + itemsDetail_(tx.items));
       parts.push('رد من ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
       if (tx.hasCost) parts.push('فيه تكلفة بضاعة راجعة مسجلة');
     } else if (tx.kind === 'supplier_return') {
@@ -2938,6 +3503,9 @@ function txDetail(tx) {
       parts.push('الدفع: ' + (tx.source === 'visa' ? 'فيزا'
         : tx.source === 'instapay' ? 'إنستا باي'
         : tx.source === 'vodafone' ? 'فودافون كاش' : 'نقدي'));
+    } else if (tx.kind === 'inventory_adjustment') {
+      parts.push(tx.category || 'جرد منتجات');
+      parts.push('فرق جرد بس — مش بيع ولا ربح');
     }
     if (tx.note) parts.push(tx.note);
     return parts.filter(Boolean).join(' • ');
@@ -2956,10 +3524,12 @@ function txDetail(tx) {
     if (tx.visaAmount) parts.push('فيزا ' + money(tx.visaAmount));
     if (tx.instapayAmount) parts.push('إنستا باي ' + money(tx.instapayAmount));
     if (tx.vodafoneAmount) parts.push('فودافون كاش ' + money(tx.vodafoneAmount));
+    if ((tx.items || []).length) parts.push('البنود: ' + itemsDetail_(tx.items));
     if (tx.cost !== null && tx.cost !== undefined && tx.cost !== '') {
       parts.push('التكلفة ' + money(tx.cost) + ' • الربح ' + money(tx.amount - tx.cost));
     }
   } else if (tx.kind === 'stock_in') {
+    if ((tx.items || []).length) parts.push('البنود: ' + itemsDetail_(tx.items));
     parts.push(SOURCE_LABELS[tx.source] || tx.source || '');
   } else if (tx.kind === 'collect') {
     // التحصيل القديم من غير مصدر كان من الفيزا.
@@ -3001,6 +3571,7 @@ function txDetail(tx) {
     parts.push('دخل ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
   } else if (tx.kind === 'sale_return') {
     parts.push('السبب: ' + (tx.category || ''));
+    if ((tx.items || []).length) parts.push('البنود: ' + itemsDetail_(tx.items));
     parts.push('رد من ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
     if (tx.cost !== null && tx.cost !== undefined && tx.cost !== '') {
       parts.push('تكلفة البضاعة الراجعة ' + money(tx.cost));
@@ -3039,6 +3610,9 @@ function txDetail(tx) {
     parts.push('الدفع: ' + (tx.source === 'visa' ? 'فيزا'
       : tx.source === 'instapay' ? 'إنستا باي'
       : tx.source === 'vodafone' ? 'فودافون كاش' : 'نقدي'));
+  } else if (tx.kind === 'inventory_adjustment') {
+    parts.push(tx.category || 'جرد منتجات');
+    parts.push('فرق جرد بس — مش بيع ولا ربح ولا إضافة بضاعة');
   }
   if (tx.note) parts.push(tx.note);
   return parts.filter(Boolean).join(' • ');
@@ -3078,10 +3652,11 @@ function filteredTransactions_() {
         (tx.supplier || '') + ' ' + (tx.purchaser || '') + ' ' +
         (tx.item || '') + ' ' + (tx.party || '') + ' ' +
         (tx.items || []).map(function (it) {
-          return (it.name || '') + ' ' +
+          return (it.code || '') + ' ' + (it.name || '') + ' ' +
             (isMaskedViewer() || it.price === null || it.price === undefined
               ? '' : String(it.qty == null ? 1 : it.qty) + ' ' + String(it.price) +
-              ' ' + String(it.salePrice || ''));
+              ' ' + String(it.salePrice || '') + ' ' +
+              String(it.costPrice || ''));
         }).join(' ') + ' ' +
         (KIND_LABELS[tx.kind] || '') + ' ' + (BRANCH_LABELS[tx.branch] || '') +
         ' ' + (tx.kind === 'delivery_to_cash'
@@ -3107,6 +3682,8 @@ function renderTransactions() {
     var actions = !isAdmin() ? ''
       : tx.kind === 'opening'
       ? '<button class="btn secondary small" type="button" data-edit="' + esc(tx.id) + '">تعديل الافتتاحي</button>'
+      : tx.kind === 'inventory_adjustment'
+      ? '<button class="btn secondary small" type="button" data-delete="' + esc(tx.id) + '">حذف التسوية</button>'
       : '<button class="btn secondary small" type="button" data-edit="' + esc(tx.id) + '">تعديل</button> ' +
         '<button class="btn secondary small" type="button" data-delete="' + esc(tx.id) + '">حذف</button>';
     return '<tr><td>' + esc(tx.date) + '</td>' +
@@ -3176,8 +3753,16 @@ function itemsDetail_(items) {
   // لما الأسعار ظاهرة؛ عند المخفي السعر null فيبان الاسم والعدد بس.
   return (items || []).map(function (it) {
     var qty = it.qty === null || it.qty === undefined ? 1 : it.qty;
-    var base = it.name + ' ×' + formatQty_(qty);
+    var base = (it.code ? '[' + it.code + '] ' : '') + it.name +
+      ' ×' + formatQty_(qty);
     if (it.price === null || it.price === undefined) return base;
+    if (it.costPrice !== null && it.costPrice !== undefined) {
+      return base + ' بيع ' + formatMoney_(it.price) +
+        ' تكلفة ' + formatMoney_(it.costPrice) + ' = ' +
+        formatMoney_(Math.round(qty * it.price * 100) / 100) +
+        ' (تكلفة ' +
+        formatMoney_(Math.round(qty * it.costPrice * 100) / 100) + ')';
+    }
     if (Number(it.salePrice) > 0) {
       return base + ' تكلفة ' + formatMoney_(it.price) +
         ' بيع ' + formatMoney_(it.salePrice) + ' = ' +
@@ -3382,7 +3967,237 @@ function applyItems_(tx, label, withSale) {
   tx.item = tx.items.map(function (it) { return it.name; }).join(' + ');
 }
 
+function productByCode_(code) {
+  return (state.products || []).filter(function (p) {
+    return productCodeKey_(p.code) === productCodeKey_(code);
+  })[0] || null;
+}
+function productRowHtml_(kind, item) {
+  item = item || {};
+  var priceLabel = kind === 'stock_in' ? 'تكلفة الوحدة' : 'سعر بيع القطعة';
+  return '<div class="product-row-form">' +
+    '<input class="product-code" type="text" list="product-code-suggestions" ' +
+    'maxlength="64" autocomplete="off" placeholder="كود المنتج" value="' +
+    esc(item.code || '') + '">' +
+    '<input class="product-qty" type="number" inputmode="decimal" step="any" ' +
+    'min="0" placeholder="العدد" value="' + esc(item.qty || 1) + '">' +
+    '<input class="product-price" type="number" inputmode="decimal" step="any" ' +
+    'min="0" placeholder="' + priceLabel + '" value="' +
+    esc(item.price || '') + '">' +
+    '<div class="product-line-total">0.00</div>' +
+    '<button type="button" class="btn secondary" data-remove-product-row ' +
+    'aria-label="حذف بند المنتج">×</button>' +
+    '<div class="product-row-info" style="grid-column:1/-1"></div></div>';
+}
+function productSectionHtml_(kind, tx) {
+  var coded = codedItems_(tx || {});
+  var rows = coded.length ? coded : [{}];
+  var title = kind === 'sale' ? 'البيع بكود المنتج (اختياري)'
+    : kind === 'stock_in' ? 'إضافة بضاعة بكود المنتج (اختياري)'
+    : 'مرتجع مبيعات بكود المنتج (اختياري)';
+  var priceLabel = kind === 'stock_in' ? 'تكلفة الوحدة' : 'سعر بيع القطعة';
+  var hint = kind === 'sale'
+    ? 'اكتب الكود والعدد وسعر بيع القطعة؛ التكلفة والربح هيتحسبوا من المنتج. سيب الكود فاضي لو البيعة من غير كود زي ما كانت.'
+    : kind === 'stock_in'
+      ? 'اكتب الكود والعدد وتكلفة الوحدة؛ العدد على الرف ومتوسط التكلفة هيتحدثوا. سيب الكود فاضي لو الإضافة من غير كود.'
+      : 'اكتب الكود والعدد وقيمة رد القطعة؛ العدد والتكلفة هيرجعوا للرف. سيب الكود فاضي لو المرتجع من غير كود.';
+  return '<div class="field"><span style="display:block;font-weight:700;font-size:15px;margin-bottom:5px">' +
+    title + '</span><span class="hint" style="display:block;margin-bottom:8px">' +
+    hint + '</span>' +
+    '<datalist id="product-code-suggestions">' +
+    (state.products || []).map(function (p) {
+      return '<option value="' + esc(p.code) + '">' + esc(p.name) + '</option>';
+    }).join('') + '</datalist>' +
+    '<div class="product-head"><span>كود المنتج</span><span>العدد</span><span>' +
+    priceLabel + '</span><span>الإجمالي</span><span></span></div>' +
+    '<div id="product-rows" class="product-rows" data-kind="' + kind + '">' +
+    rows.map(function (item) { return productRowHtml_(kind, item); }).join('') +
+    '</div><div style="height:8px"></div>' +
+    '<button type="button" id="add-product-row" class="btn secondary small">+ منتج تاني</button>' +
+    '<p class="notice" id="product-total" style="margin:10px 0 0"></p></div>';
+}
+function syncProductRows_() {
+  var wrap = $('product-rows');
+  if (!wrap) return;
+  var kind = wrap.getAttribute('data-kind');
+  var excludeId = $('tx-id') ? $('tx-id').value : '';
+  var stock = computeProductStock_(state.products || [],
+    (state.transactions || []).filter(function (t) { return t.id !== excludeId; }));
+  var total = 0, totalCost = 0, hasCoded = false;
+  wrap.querySelectorAll('.product-row-form').forEach(function (row) {
+    var code = normalizeProductCode_(row.querySelector('.product-code').value);
+    var qty = Number(row.querySelector('.product-qty').value) || 0;
+    var priceInput = row.querySelector('.product-price');
+    var product = code ? productByCode_(code) : null;
+    var info = row.querySelector('.product-row-info');
+    if (product && priceInput.value === '') {
+      var suggested = kind === 'stock_in' ? product.cost : product.salePrice;
+      if (Number(suggested) > 0) priceInput.value = suggested;
+    }
+    var price = Number(priceInput.value) || 0;
+    var lineTotal = Math.round(qty * price * 100) / 100;
+    row.querySelector('.product-line-total').textContent =
+      formatMoney_(lineTotal);
+    if (!code) {
+      info.textContent = '';
+      return;
+    }
+    hasCoded = true;
+    total += lineTotal;
+    if (!product) {
+      info.textContent = 'الكود ده مش موجود في قائمة المنتجات.';
+      return;
+    }
+    var entry = stock[productCodeKey_(code)] ||
+      { qty: 0, avgCost: product.cost };
+    var avgCost = entry.avgCost === null || entry.avgCost === undefined
+      ? product.cost : entry.avgCost;
+    if (kind === 'sale' || kind === 'sale_return') {
+      totalCost += Math.round(qty * avgCost * 100) / 100;
+    }
+    info.textContent = product.name + ' • المتاح على الرف: ' +
+      (Math.round(entry.qty * 1000) / 1000) +
+      ' • متوسط التكلفة: ' + formatMoney_(avgCost) + ' جنيه' +
+      (kind === 'sale' && qty > entry.qty + 0.000001
+        ? ' • ⚠ العدد أكبر من المتاح وهيترفض الحفظ.'
+        : '');
+  });
+  var amountInput = $('f-amount');
+  var costInput = $('f-cost');
+  if (hasCoded) {
+    if (amountInput) {
+      amountInput.value = Math.round(total * 100) / 100;
+      amountInput.readOnly = true;
+    }
+    if (costInput) {
+      costInput.value = Math.round(totalCost * 100) / 100;
+      costInput.readOnly = true;
+    }
+  } else {
+    if (amountInput) amountInput.readOnly = false;
+    if (costInput) costInput.readOnly = false;
+  }
+  var box = $('product-total');
+  if (box) {
+    if (!hasCoded) {
+      box.textContent = 'من غير كود: الحركة هتتسجل بالمبلغ اليدوي زي ما كانت بالظبط.';
+    } else if (kind === 'stock_in') {
+      box.textContent = 'إجمالي تكلفة البضاعة الداخلة: ' +
+        formatMoney_(Math.round(total * 100) / 100) + ' جنيه.';
+    } else {
+      var profit = Math.round((total - totalCost) * 100) / 100;
+      box.textContent = (kind === 'sale' ? 'إجمالي البيع: ' : 'إجمالي المرتجع: ') +
+        formatMoney_(Math.round(total * 100) / 100) +
+        ' جنيه • التكلفة: ' + formatMoney_(Math.round(totalCost * 100) / 100) +
+        ' جنيه • ' + (kind === 'sale' ? 'الربح: ' : 'الفرق: ') +
+        formatMoney_(profit) + ' جنيه.';
+    }
+  }
+}
+function initProductRows_() {
+  var wrap = $('product-rows');
+  if (!wrap) return;
+  wrap.addEventListener('input', syncProductRows_);
+  wrap.addEventListener('change', syncProductRows_);
+  wrap.addEventListener('click', function (ev) {
+    var btn = ev.target.closest
+      ? ev.target.closest('[data-remove-product-row]') : null;
+    if (!btn) return;
+    var rows = wrap.querySelectorAll('.product-row-form');
+    if (rows.length <= 1) {
+      rows[0].querySelector('.product-code').value = '';
+      rows[0].querySelector('.product-qty').value = '1';
+      rows[0].querySelector('.product-price').value = '';
+    } else {
+      btn.closest('.product-row-form').remove();
+    }
+    syncProductRows_();
+  });
+  $('add-product-row').addEventListener('click', function () {
+    wrap.insertAdjacentHTML('beforeend',
+      productRowHtml_(wrap.getAttribute('data-kind'), {}));
+    var codes = wrap.querySelectorAll('.product-code');
+    codes[codes.length - 1].focus();
+    syncProductRows_();
+  });
+  syncProductRows_();
+}
+function readProductRows_(kind) {
+  var wrap = $('product-rows');
+  if (!wrap) return [];
+  var items = [];
+  var label = kind === 'sale' ? 'البيع'
+    : kind === 'stock_in' ? 'إضافة البضاعة' : 'مرتجع المبيعات';
+  wrap.querySelectorAll('.product-row-form').forEach(function (row) {
+    var code = normalizeProductCode_(row.querySelector('.product-code').value);
+    var qtyText = row.querySelector('.product-qty').value;
+    var priceText = row.querySelector('.product-price').value;
+    if (!code) {
+      if (priceText !== '') {
+        throw new Error('كتبت سعر من غير كود منتج. اكتب الكود أو امسح السعر.');
+      }
+      return;
+    }
+    var product = productByCode_(code);
+    if (!product) {
+      throw new Error('كود المنتج «' + code +
+        '» مش موجود في قائمة المنتجات. ضيف المنتج الأول أو راجع الكود.');
+    }
+    if (qtyText === '' || !(Number(qtyText) > 0)) {
+      throw new Error('اكتب عدد «' + product.name + '» أكبر من صفر.');
+    }
+    if (priceText === '' || !(Number(priceText) > 0)) {
+      throw new Error('اكتب ' +
+        (kind === 'stock_in' ? 'تكلفة وحدة' : 'سعر بيع قطعة') +
+        ' «' + product.name + '» أكبر من صفر.');
+    }
+    if (Number(qtyText) > MAX_QTY_) {
+      throw new Error('عدد «' + product.name + '» أكبر من الحد الأقصى.');
+    }
+    if (Number(priceText) > MAX_UNIT_PRICE_) {
+      throw new Error('سعر وحدة «' + product.name + '» أكبر من الحد الأقصى.');
+    }
+    items.push({
+      code: product.code, name: product.name,
+      qty: Number(qtyText), price: Number(priceText)
+    });
+  });
+  if (items.length > 50) {
+    throw new Error('بنود ' + label + ' كتير قوي؛ الحد الأقصى 50 بند في الحركة الواحدة.');
+  }
+  return items;
+}
+function applyProductRows_(tx) {
+  var items = readProductRows_(tx.kind);
+  if (!items.length) return false;
+  tx.items = items;
+  tx.amount = Math.round(items.reduce(function (sum, it) {
+    return sum + Math.round(it.qty * it.price * 100) / 100;
+  }, 0) * 100) / 100;
+  tx.item = items.map(function (it) { return it.name; }).join(' + ');
+  if (tx.kind === 'sale' || tx.kind === 'sale_return') {
+    var excludeId = $('tx-id') ? $('tx-id').value : '';
+    var stock = computeProductStock_(state.products || [],
+      (state.transactions || []).filter(function (t) {
+        return t.id !== excludeId;
+      }));
+    tx.cost = Math.round(items.reduce(function (sum, it) {
+      var entry = stock[productCodeKey_(it.code)];
+      var product = productByCode_(it.code);
+      var avgCost = entry && entry.avgCost !== null &&
+          entry.avgCost !== undefined ? entry.avgCost
+        : product ? product.cost : 0;
+      return sum + Math.round(it.qty * avgCost * 100) / 100;
+    }, 0) * 100) / 100;
+  }
+  return true;
+}
+
 function openTxForm(kind, existing) {
+  if (kind === 'inventory_adjustment') {
+    showError('تسوية الجرد بتتعمل من استيراد المنتجات بس، وممكن تتحذف من السجل لو عاوز ترجع الرقم.');
+    return;
+  }
   if (!isAdmin()) {
     showError('حساب المشاهدة يقدر يشوف بس، لكن ما يقدرش يسجّل أو يعدّل.');
     return;
@@ -3420,6 +4235,7 @@ function openTxForm(kind, existing) {
     ].filter(function (part) { return Number(part[1]) > 0; });
     state.saleMode = saleParts.length > 1 ? 'split'
       : (saleParts.length === 1 ? saleParts[0][0] : 'cash');
+    html += productSectionHtml_('sale', tx);
     html += fieldHtml('f-amount', 'قيمة البيع (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
     html += '<div class="field"><span style="display:block;font-weight:600;font-size:14px;margin-bottom:5px">طريقة الدفع</span>' +
       '<div class="segmented" id="sale-mode">' +
@@ -3438,6 +4254,7 @@ function openTxForm(kind, existing) {
       (tx.cost === null || tx.cost === undefined) ? '' : tx.cost, NUM_ATTRS,
       'لو سبتها فاضية، قيمة البيع نفسها هتتخصم من البضاعة. لو كتبتها، هيتخصم التكلفة بس ويظهر الربح.');
   } else if (kind === 'stock_in') {
+    html += productSectionHtml_('stock_in', tx);
     html += fieldHtml('f-amount', 'قيمة البضاعة الجديدة (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
     html += selectHtml('f-source', 'البضاعة دي ظروفها إيه؟', [
       ['prepaid', 'مدفوعة مسبقاً — اتدفعت قبل كده ومتسجلة، ما تخصمش حاجة'],
@@ -3561,6 +4378,7 @@ function openTxForm(kind, existing) {
   } else if (kind === 'sale_return') {
     html += '<p class="notice" style="margin:0">قيمة المرتجع هتنقص من المحفظة اللي ' +
       'هترد منها للعميل، وتكلفة البضاعة الراجعة هترجع تزود بضاعة المحل.</p>';
+    html += productSectionHtml_('sale_return', tx);
     html += fieldHtml('f-amount', 'قيمة المرتجع (جنيه)', 'number', tx.amount || '',
       NUM_ATTRS + ' required');
     html += '<div class="grid two">' +
@@ -3631,7 +4449,7 @@ function openTxForm(kind, existing) {
   } else if (kind === 'pending_goods') {
     html += '<p class="notice" style="margin:0">بضاعة موجودة في الفاتورة ' +
       'ومدفوعة للتاجر بس لسه ما وصلتش أو وصلت ناقصة. قيمتها هتقعد في ' +
-      'رصيد «بضاعة لسه ما وصلتش» عند التاجر وداخلة في الإجمالي، ' +
+      'رصيد «بضاعة لسه ما وصلتش» عند التاجر وداخلة في رأس المال، ' +
       'لحد ما تستلمها أو يرجع فلوسها.</p>';
     html += fieldHtml('f-supplier', 'اسم التاجر', 'text', tx.supplier || '',
       'list="supplier-suggestions" maxlength="120" required autocomplete="off"',
@@ -3741,7 +4559,7 @@ function openTxForm(kind, existing) {
   } else if (kind === 'shop_delivery') {
     html += '<p class="notice" style="margin:0">التسليم هيقعد في رصيد ' +
       '«تسليمات المحل» بس، ومش هيسمع في يومية المحل ولا المحافظ ولا ' +
-      'الإجمالي لحد ما تحوّله.</p>';
+      'رأس المال لحد ما تحوّله.</p>';
     // بنود التسليم: كل سطر بند وعدد وسعر وحدة، والإجمالي بيتحسب
     // لوحده. تسليم قديم من غير بنود يفتح بسطر واحد اسمه البند
     // والعدد 1 وسعر الوحدة هو الإجمالي.
@@ -3847,6 +4665,8 @@ function openTxForm(kind, existing) {
   if (kind === 'delivery_to_cash') syncDeliveryPayMode_();
   if (kind === 'shop_delivery' || kind === 'pending_goods' ||
       kind === 'branch_receive') initItems_();
+  if (kind === 'sale' || kind === 'stock_in' ||
+      kind === 'sale_return') initProductRows_();
   var first = document.querySelector('.item-name') ||
     $('f-amount') || $('f-date');
   if (first) setTimeout(function () { first.focus(); }, 50);
@@ -3916,6 +4736,7 @@ function readTxForm() {
     tx.branchFaisalAmount = num('f-branch-faisal');
     tx.branchHeliopolisAmount = num('f-branch-heliopolis');
   } else if (kind === 'sale') {
+    var codedSale = applyProductRows_(tx);
     if (state.saleMode === 'cash') tx.cashAmount = tx.amount;
     else if (state.saleMode === 'visa') tx.visaAmount = tx.amount;
     else if (state.saleMode === 'instapay') tx.instapayAmount = tx.amount;
@@ -3924,8 +4745,11 @@ function readTxForm() {
       tx.cashAmount = num('f-cash'); tx.visaAmount = num('f-visa');
       tx.instapayAmount = num('f-instapay'); tx.vodafoneAmount = num('f-vodafone');
     }
-    tx.cost = val('f-cost') === '' ? null : Number(val('f-cost'));
-  } else if (kind === 'stock_in' || kind === 'deposit' || kind === 'external_profit') {
+    if (!codedSale) tx.cost = val('f-cost') === '' ? null : Number(val('f-cost'));
+  } else if (kind === 'stock_in') {
+    applyProductRows_(tx);
+    tx.source = val('f-source');
+  } else if (kind === 'deposit' || kind === 'external_profit') {
     tx.source = val('f-source');
   } else if (kind === 'collect') {
     tx.source = val('f-source') || 'visa';
@@ -3952,9 +4776,10 @@ function readTxForm() {
     tx.branch = val('f-branch');
     tx.source = val('f-source') || 'cash';
   } else if (kind === 'sale_return') {
+    var codedReturn = applyProductRows_(tx);
     tx.source = val('f-source') || 'cash';
     tx.category = val('f-category');
-    tx.cost = val('f-cost') === '' ? null : Number(val('f-cost'));
+    if (!codedReturn) tx.cost = val('f-cost') === '' ? null : Number(val('f-cost'));
   } else if (kind === 'supplier_return') {
     tx.supplier = val('f-supplier').trim().replace(/\s+/g, ' ');
     tx.purchaser = val('f-purchaser').trim().replace(/\s+/g, ' ');
@@ -4032,6 +4857,10 @@ function validateItemsLocal_(tx, label) {
   }
 }
 function validateTxLocal(tx, excludeId) {
+  if ((tx.items || []).some(function (it) { return it && it.code; })) {
+    assertProductStockAvailable_(state.products || [], state.transactions, tx,
+      excludeId || null);
+  }
   if (!isValidDateStr_(tx.date)) {
     throw new Error('اكتب تاريخ حقيقي بصيغة يوم/شهر/سنة صحيحة.');
   }
@@ -4246,10 +5075,13 @@ function exportCsv(filteredOnly) {
       tx.item || '', tx.party || '', tx.deliveryId || '',
       (tx.items || []).map(function (it) {
         var qty = it.qty === null || it.qty === undefined ? 1 : it.qty;
-        return it.name + ' ×' + formatQty_(qty) +
-          (Number(it.salePrice) > 0
-            ? ' تكلفة ' + it.price + ' بيع ' + it.salePrice
-            : ' بسعر ' + it.price) +
+        return (it.code ? '[' + it.code + '] ' : '') + it.name +
+          ' ×' + formatQty_(qty) +
+          (it.costPrice !== null && it.costPrice !== undefined
+            ? ' بيع ' + it.price + ' تكلفة ' + it.costPrice
+            : Number(it.salePrice) > 0
+              ? ' تكلفة ' + it.price + ' بيع ' + it.salePrice
+              : ' بسعر ' + it.price) +
           ' = ' + (Math.round(qty * it.price * 100) / 100) +
           (Number(it.salePrice) > 0
             ? ' (بيع متوقع ' +
@@ -4271,7 +5103,7 @@ function exportCsv(filteredOnly) {
 function summaryRows_(cur) {
   var s = cur.s;
   var rows = [
-    ['إجمالي المبيعات', s.salesTotal],
+    ['قيمة المبيعات', s.salesTotal],
     ['مبيعات نقدي', s.salesCash],
     ['مبيعات فيزا', s.salesVisa],
     ['مبيعات إنستا باي', s.salesInstapay],
@@ -4282,6 +5114,9 @@ function summaryRows_(cur) {
     ['— مرتجع إنستا باي', s.salesReturnsInstapay],
     ['— مرتجع فودافون كاش', s.salesReturnsVodafone],
     ['صافي المبيعات', s.netSales],
+    ['قيمة الربح', s.salesProfit],
+    ['قيمة مبيعات المنتجات بالكود', s.codedSalesTotal],
+    ['قيمة ربح المنتجات بالكود', s.codedSalesProfit],
     ['ربح بضاعة خارجية', s.externalProfit],
     ['— ربح خارجي نقدي', s.externalProfitCash],
     ['— ربح خارجي فيزا', s.externalProfitVisa],
@@ -4351,7 +5186,8 @@ function summaryRows_(cur) {
     ['— استلام من بره نقدي', s.outsideReceivedCash],
     ['— استلام من بره فيزا', s.outsideReceivedVisa],
     ['— استلام من بره إنستا باي', s.outsideReceivedInstapay],
-    ['— استلام من بره فودافون كاش', s.outsideReceivedVodafone]
+    ['— استلام من بره فودافون كاش', s.outsideReceivedVodafone],
+    ['تسوية قيمة البضاعة حسب جرد المنتجات', s.inventoryAdjustment]
   ];
   WITHDRAWAL_CATEGORIES.forEach(function (c) {
     rows.push(['— ' + c, s.withdrawalsByCategory[c] || 0]);
@@ -4370,16 +5206,13 @@ function summaryRows_(cur) {
     s.closing.visa + s.closing.instapay + s.closing.vodafone]);
   rows.push(['إقفال: عند فرع فيصل', s.closing.branchFaisal]);
   rows.push(['إقفال: عند مصر الجديدة', s.closing.branchHeliopolis]);
-  rows.push(['إقفال: للفروع عندي (بيتخصم من الإجمالي)',
+  rows.push(['إقفال: للفروع عندي (بيتخصم من رأس المال)',
     s.closing.branchOwedTotal]);
   rows.push(['إقفال: عند الموردين', s.closing.suppliersTotal]);
   rows.push(['إقفال: بضاعة لسه ما وصلتش', s.closing.pendingTotal]);
-  rows.push(['إقفال: تسليمات المحل (بره الإجمالي)', s.closing.deliveriesTotal]);
-  rows.push(['إقفال: فلوسي بره (بره الإجمالي)', s.closing.outsideTotal]);
-  rows.push(['إقفال: الإجمالي', s.closing.total]);
-  if (capitalValue_() !== null) {
-    rows.push(['إقفال: رأس المال الحالي', capitalValue_()]);
-  }
+  rows.push(['إقفال: تسليمات المحل (بره رأس المال)', s.closing.deliveriesTotal]);
+  rows.push(['إقفال: فلوسي بره (بره رأس المال)', s.closing.outsideTotal]);
+  rows.push(['إقفال: رأس المال', s.closing.total]);
   return rows;
 }
 
@@ -4506,6 +5339,8 @@ document.addEventListener('DOMContentLoaded', function () {
       try {
         // محاكاة قبل الحذف: حذف هيخلي رصيد سالب يترفض بوضوح.
         assertNoWorsenedNegativeBalances_(state.transactions, null, deleteId);
+        assertProductStockAvailable_(state.products || [],
+          state.transactions, null, deleteId);
       } catch (err) {
         showError(err.message);
         return;
@@ -4630,7 +5465,7 @@ document.addEventListener('DOMContentLoaded', function () {
       // مسح DOM وكاش أي مستخدم قبله قبل ما التطبيق يظهر للمستخدم الجديد.
       clearAppDom_();
       state.transactions = [];
-      state.capitalBase = null;
+          state.products = [];
       state.users = [];
       state.audit = [];
       state.showingCache = false;
@@ -4768,6 +5603,129 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  $('product-search').addEventListener('input', renderProducts_);
+  $('product-cancel').addEventListener('click', resetProductForm_);
+  $('product-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!isAdmin() || state.productBusy) return;
+    var product;
+    try {
+      product = normalizeProductInput_({
+        code: $('product-code').value,
+        name: $('product-name').value,
+        cost: $('product-cost').value,
+        salePrice: $('product-sale-price').value,
+        openingQty: $('product-opening-qty').value
+      });
+    } catch (err) {
+      showError(err.message);
+      return;
+    }
+    state.productBusy = true;
+    syncOperationLocks_();
+    setSyncStatus('جاري حفظ المنتج...');
+    api('saveProduct', {
+      product: product,
+      originalCode: $('product-original-code').value
+    }).then(function (data) {
+      applyProductsResponse_(data);
+      resetProductForm_();
+      setSyncStatus('');
+      loadAudit();
+      showOk('اتحفظ المنتج «' + product.code + ' — ' + product.name + '» ✓');
+    }).catch(function (err) {
+      setSyncStatus('');
+      handleAuthError(err);
+    }).finally(function () {
+      state.productBusy = false;
+      syncOperationLocks_();
+    });
+  });
+  $('products-list').addEventListener('click', function (ev) {
+    if (!isAdmin() || state.productBusy) return;
+    var edit = ev.target.getAttribute &&
+      ev.target.getAttribute('data-product-edit');
+    var del = ev.target.getAttribute &&
+      ev.target.getAttribute('data-product-delete');
+    if (edit) fillProductForm_(edit);
+    if (del) {
+      var product = productByCode_(del);
+      if (!window.confirm('متأكد إنك عاوز تحذف المنتج «' + del +
+          (product ? ' — ' + product.name : '') +
+          '»؟ لو اتسجلت بيه حركات الحذف هيترفض.')) return;
+      state.productBusy = true;
+      syncOperationLocks_();
+      setSyncStatus('جاري حذف المنتج...');
+      api('deleteProduct', { code: del }).then(function (data) {
+        applyProductsResponse_(data);
+        resetProductForm_();
+        setSyncStatus('');
+        loadAudit();
+        showOk('اتحذف المنتج «' + del + '» ✓');
+      }).catch(function (err) {
+        setSyncStatus('');
+        handleAuthError(err);
+      }).finally(function () {
+        state.productBusy = false;
+        syncOperationLocks_();
+      });
+    }
+  });
+  $('product-import-text').addEventListener('input', clearProductImportPreview_);
+  $('product-import-file').addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    if (!/\.(csv|txt)$/i.test(file.name)) {
+      showError('اختار ملف CSV أو TXT. لو المنتجات في إكسيل، انسخ السطور والصقها في خانة الاستيراد.');
+      ev.target.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      $('product-import-text').value = String(reader.result || '');
+      clearProductImportPreview_();
+      previewProductImport_();
+    };
+    reader.onerror = function () {
+      showError('ما قدرناش نقرا الملف ده. جرّب ملف CSV تاني أو الصق السطور.');
+    };
+    reader.readAsText(file, 'UTF-8');
+    ev.target.value = '';
+  });
+  $('product-import-preview-btn').addEventListener('click', function () {
+    if (!isAdmin() || state.productBusy) return;
+    previewProductImport_();
+  });
+  $('product-import-btn').addEventListener('click', function () {
+    if (!isAdmin() || state.productBusy ||
+        !state.productImportPreview.length) return;
+    var products = state.productImportPreview;
+    var adjustInventory = state.productImportAdjust;
+    state.productBusy = true;
+    syncOperationLocks_();
+    setSyncStatus('جاري استيراد المنتجات...');
+    api('importProducts', {
+      products: products, adjustInventory: adjustInventory
+    }).then(function (data) {
+      applyProductsResponse_(data);
+      $('product-import-text').value = '';
+      clearProductImportPreview_();
+      setSyncStatus('');
+      loadAudit();
+      showOk('اتستورد ' + (data.imported || products.length) + ' منتج ✓' +
+        (data.adjustment
+          ? ' وقيمة البضاعة بقت ' + formatMoney_(data.inventoryAfter) +
+            ' جنيه بتسوية ' + formatMoney_(data.adjustmentAmount) + ' جنيه'
+          : ''));
+    }).catch(function (err) {
+      setSyncStatus('');
+      handleAuthError(err);
+    }).finally(function () {
+      state.productBusy = false;
+      syncOperationLocks_();
+    });
+  });
+
   $('users-list').addEventListener('click', function (ev) {
     if (!isAdmin() || state.userBusy) return;
     var reset = ev.target.getAttribute && ev.target.getAttribute('data-user-reset');
@@ -4901,7 +5859,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (/تغيّر الباسورد المؤقت/.test(err.message)) {
         state.mustChange = true;
         state.transactions = [];
-        state.capitalBase = null;
+            state.products = [];
         state.users = [];
         state.audit = [];
         clearCache();
