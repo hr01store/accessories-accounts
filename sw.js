@@ -4,7 +4,7 @@
  * ممنوع تكاش ردود Apps Script API أو أي بيانات حسابات هنا؛
  * البيانات بتتخزن في localStorage من الواجهة بعد تسجيل الدخول.
  */
-var CACHE_NAME = 'accounts01-static-v28';
+var CACHE_NAME = 'accounts01-static-v29';
 // التحميل المسبق للملفات الخفيفة بس؛ logo.png البديل وicon-512
 // بيتكاشوا عند الطلب عشان ما يزحموش أول فتح.
 var STATIC_FILES = [

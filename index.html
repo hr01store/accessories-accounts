@@ -526,62 +526,6 @@
       <div id="outside-list" class="outside-list"></div>
     </section>
 
-    <section id="products-card" class="card">
-      <h2>المنتجات والأكواد</h2>
-      <p class="muted small" id="products-note">سجّل المنتج مرة واحدة بالكود والتكلفة، وبعدين البيع وإضافة البضاعة بالكود هيحسبوا الرف والتكلفة والربح لوحدهم. البيع من غير كود يفضل شغال زي ما هو.</p>
-      <div class="product-stats">
-        <div class="product-stat"><div class="label">قيمة البضاعة المصنفة على الرف</div><div class="value" id="product-stat-inventory">0</div><div class="unit">جنيه — بالتكلفة حالياً</div></div>
-        <div class="product-stat"><div class="label">قيمة مبيعات المنتجات بالكود</div><div class="value" id="product-stat-sales">0</div><div class="unit">جنيه — صافي بعد مرتجعات بالكود</div></div>
-        <div class="product-stat"><div class="label">قيمة ربح المنتجات بالكود</div><div class="value" id="product-stat-profit">0</div><div class="unit">جنيه — سعر البيع ناقص التكلفة</div></div>
-      </div>
-      <label class="field"><span>بحث بالكود أو الاسم</span>
-        <input id="product-search" type="search" placeholder="اكتب كود أو اسم منتج" autocomplete="off">
-      </label>
-      <div id="products-list" class="products-list"></div>
-      <div id="product-admin-tools">
-        <h3 id="product-form-title">إضافة منتج</h3>
-        <form id="product-form">
-          <input id="product-original-code" type="hidden">
-          <div class="grid two">
-            <label class="field"><span>كود المنتج</span>
-              <input id="product-code" type="text" maxlength="64" required autocomplete="off" placeholder="0123">
-            </label>
-            <label class="field"><span>اسم المنتج</span>
-              <input id="product-name" type="text" maxlength="120" required autocomplete="off" placeholder="جراب">
-            </label>
-            <label class="field"><span>التكلفة (جنيه)</span>
-              <input id="product-cost" type="number" inputmode="decimal" step="any" min="0" required>
-            </label>
-            <label class="field"><span>سعر البيع المقترح (اختياري)</span>
-              <input id="product-sale-price" type="number" inputmode="decimal" step="any" min="0">
-            </label>
-            <label class="field"><span>العدد الافتتاحي على الرف (اختياري)</span>
-              <input id="product-opening-qty" type="number" inputmode="decimal" step="any" min="0" value="0">
-              <span class="hint">ده تصنيف لبضاعة موجودة أصلاً، مش هيزوّد قيمة البضاعة لوحده.</span>
-            </label>
-          </div>
-          <div style="height:10px"></div>
-          <div class="row">
-            <button id="product-submit" class="btn" type="submit">حفظ المنتج</button>
-            <button id="product-cancel" class="btn secondary hidden" type="button">إلغاء التعديل</button>
-          </div>
-        </form>
-        <h3>استيراد منتجات</h3>
-        <p class="muted small">الصق سطور من إكسيل أو ملف CSV، كل سطر: كود، اسم، تكلفة، سعر بيع، عدد افتتاحي. آخر خانتين اختياريين. عاين الأول، والمكرر أو الغلط هيوقف الاستيراد كله.</p>
-        <label class="field"><span>المنتجات (سطر لكل منتج)</span>
-          <textarea id="product-import-text" rows="5" placeholder="0123, جراب, 120, 200, 35"></textarea>
-        </label>
-        <div style="height:10px"></div>
-        <div class="row">
-          <label class="btn secondary" for="product-import-file" style="display:inline-block">اختيار ملف CSV</label>
-          <input id="product-import-file" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
-          <button id="product-import-preview-btn" class="btn secondary" type="button">معاينة الاستيراد</button>
-          <button id="product-import-btn" class="btn hidden" type="button">استيراد اللي في المعاينة</button>
-        </div>
-        <div id="product-import-preview" class="product-import-preview hidden"></div>
-      </div>
-    </section>
-
     <section id="opening-empty" class="card hidden">
       <h2>ابدأ بالرصيد الافتتاحي</h2>
       <p class="muted">دخّل قيمة البضاعة الموجودة بالفعل، ولو معاك نقدي أو فلوس في المحافظ أو بضاعة عند الفروع دخّلهم كمان.</p>
@@ -726,6 +670,62 @@
         <label class="field"><span>بحث في الملاحظة / التصنيف / المورد / البند / السيلز / التاريخ / المبلغ</span><input id="filter-search" type="search" placeholder="اكتب كلمة أو تاريخ أو مبلغ للبحث"></label>
       </div>
       <div id="tx-list"></div>
+    </section>
+
+    <section id="products-card" class="card">
+      <h2>المنتجات والأكواد</h2>
+      <p class="muted small" id="products-note">سجّل المنتج مرة واحدة بالكود والتكلفة، وبعدين البيع وإضافة البضاعة بالكود هيحسبوا الرف والتكلفة والربح لوحدهم. البيع من غير كود يفضل شغال زي ما هو.</p>
+      <div class="product-stats">
+        <div class="product-stat"><div class="label">قيمة البضاعة المصنفة على الرف</div><div class="value" id="product-stat-inventory">0</div><div class="unit">جنيه — بالتكلفة حالياً</div></div>
+        <div class="product-stat"><div class="label">قيمة مبيعات المنتجات بالكود</div><div class="value" id="product-stat-sales">0</div><div class="unit">جنيه — صافي بعد مرتجعات بالكود</div></div>
+        <div class="product-stat"><div class="label">قيمة ربح المنتجات بالكود</div><div class="value" id="product-stat-profit">0</div><div class="unit">جنيه — سعر البيع ناقص التكلفة</div></div>
+      </div>
+      <label class="field"><span>بحث بالكود أو الاسم</span>
+        <input id="product-search" type="search" placeholder="اكتب كود أو اسم منتج" autocomplete="off">
+      </label>
+      <div id="products-list" class="products-list"></div>
+      <div id="product-admin-tools">
+        <h3 id="product-form-title">إضافة منتج</h3>
+        <form id="product-form">
+          <input id="product-original-code" type="hidden">
+          <div class="grid two">
+            <label class="field"><span>كود المنتج</span>
+              <input id="product-code" type="text" maxlength="64" required autocomplete="off" placeholder="0123">
+            </label>
+            <label class="field"><span>اسم المنتج</span>
+              <input id="product-name" type="text" maxlength="120" required autocomplete="off" placeholder="جراب">
+            </label>
+            <label class="field"><span>التكلفة (جنيه)</span>
+              <input id="product-cost" type="number" inputmode="decimal" step="any" min="0" required>
+            </label>
+            <label class="field"><span>سعر البيع المقترح (اختياري)</span>
+              <input id="product-sale-price" type="number" inputmode="decimal" step="any" min="0">
+            </label>
+            <label class="field"><span>العدد الافتتاحي على الرف (اختياري)</span>
+              <input id="product-opening-qty" type="number" inputmode="decimal" step="any" min="0" value="0">
+              <span class="hint">ده تصنيف لبضاعة موجودة أصلاً، مش هيزوّد قيمة البضاعة لوحده.</span>
+            </label>
+          </div>
+          <div style="height:10px"></div>
+          <div class="row">
+            <button id="product-submit" class="btn" type="submit">حفظ المنتج</button>
+            <button id="product-cancel" class="btn secondary hidden" type="button">إلغاء التعديل</button>
+          </div>
+        </form>
+        <h3>استيراد منتجات</h3>
+        <p class="muted small">الصق سطور من إكسيل أو ملف CSV، كل سطر: كود، اسم، تكلفة، سعر بيع، عدد افتتاحي. آخر خانتين اختياريين. عاين الأول، والمكرر أو الغلط هيوقف الاستيراد كله.</p>
+        <label class="field"><span>المنتجات (سطر لكل منتج)</span>
+          <textarea id="product-import-text" rows="5" placeholder="0123, جراب, 120, 200, 35"></textarea>
+        </label>
+        <div style="height:10px"></div>
+        <div class="row">
+          <label class="btn secondary" for="product-import-file" style="display:inline-block">اختيار ملف CSV</label>
+          <input id="product-import-file" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+          <button id="product-import-preview-btn" class="btn secondary" type="button">معاينة الاستيراد</button>
+          <button id="product-import-btn" class="btn hidden" type="button">استيراد اللي في المعاينة</button>
+        </div>
+        <div id="product-import-preview" class="product-import-preview hidden"></div>
+      </div>
     </section>
   </main>
 
