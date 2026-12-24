@@ -204,6 +204,8 @@
   .supplier-row .who{flex:1;min-width:170px}
   .supplier-row .amount{font-weight:800;font-size:19px;color:#0f766e;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
   .balance.total{background:linear-gradient(135deg,#0f766e,#16a34a);border-color:#0f766e;color:#fff}
+  .balance.profit{border-top-color:#15803d;background:#f0fdf4}
+  .balance.profit .value{color:#15803d}
   .balance .label{color:var(--muted);font-size:13px}
   .balance.total .label{color:#d7f0eb}
   .balance .value{font-size:clamp(20px,5.4vw,28px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -503,6 +505,7 @@
       <div class="balance deliveries"><div class="label">تسليمات المحل</div><div class="value" id="bal-deliveries">0</div><div class="unit">جنيه — لسه ما اتحولتش وبره رأس المال</div></div>
       <div class="balance outside"><div class="label">فلوسي بره</div><div class="value" id="bal-outside">0</div><div class="unit" id="bal-outside-detail">جنيه — سلف وتسليمات بره رأس المال</div></div>
       <div class="balance total"><div class="label">رأس المال</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + محافظ + فروع + موردين + بضاعة ما وصلتش − للفروع عندي</div></div>
+      <div class="balance profit"><div class="label" id="bal-profit-label">أرباح الشهر</div><div class="value" id="bal-profit">0</div><div class="unit" id="bal-profit-detail">جنيه — ربح شهري من واقع التكلفة</div></div>
     </section>
     <div id="inventory-warning" class="inventory-warning hidden" role="alert"></div>
 
@@ -577,6 +580,13 @@
           <select id="summary-month"></select>
         </label>
       </div>
+      <h3>تقرير الأرباح</h3>
+      <div class="grid two">
+        <label class="field"><span>من تاريخ</span><input id="profit-from" type="date"></label>
+        <label class="field"><span>إلى تاريخ</span><input id="profit-to" type="date"></label>
+      </div>
+      <div id="profit-report"></div>
+      <div style="height:12px"></div>
       <div id="summary-body"></div>
       <div style="height:12px"></div>
       <div class="row">
@@ -1637,6 +1647,42 @@ function productSalesTotals_(transactions) {
     returns: Math.round(returns * 100) / 100,
     netSales: Math.round((sales - returns) * 100) / 100,
     profit: Math.round(profit * 100) / 100
+  };
+}
+
+// تقرير أرباح فترة من واقع التكلفة المسجلة: المبيعات صافي بعد
+// المرتجعات، والربح سعر البيع ناقص التكلفة. البيعة من غير تكلفة
+// ربحها صفر وتظهر لوحدها عشان الرقم ما يبقاش مضلل.
+function profitReport_(transactions, fromDate, toDate) {
+  var sales = 0, returns = 0, cost = 0, returnCost = 0;
+  var externalProfit = 0, salesNoCost = 0, returnsNoCost = 0;
+  (transactions || []).forEach(function (tx) {
+    var date = String(tx.date || '');
+    if (fromDate && date < fromDate) return;
+    if (toDate && date > toDate) return;
+    var amount = Number(tx.amount) || 0;
+    var hasCost = !(tx.cost === null || tx.cost === undefined || tx.cost === '');
+    var txCost = hasCost ? Number(tx.cost) || 0 : amount;
+    if (tx.kind === 'sale') {
+      sales += amount; cost += txCost;
+      if (!hasCost) salesNoCost += amount;
+    } else if (tx.kind === 'sale_return') {
+      returns += amount; returnCost += txCost;
+      if (!hasCost) returnsNoCost += amount;
+    } else if (tx.kind === 'external_profit') {
+      externalProfit += amount;
+    }
+  });
+  var netSales = sales - returns;
+  var netCost = cost - returnCost;
+  var salesProfit = netSales - netCost;
+  function r(n) { return Math.round(n * 100) / 100; }
+  return {
+    sales: r(sales), returns: r(returns), netSales: r(netSales),
+    cost: r(netCost), salesProfit: r(salesProfit),
+    externalProfit: r(externalProfit),
+    totalProfit: r(salesProfit + externalProfit),
+    salesNoCost: r(salesNoCost - returnsNoCost)
   };
 }
 // LOGIC_END
@@ -2715,6 +2761,45 @@ function summaryPresenceDetail_(cur, kind) {
   });
   return Object.keys(seen).join(' • ');
 }
+
+function renderProfit_() {
+  var today = todayStr();
+  var monthStart = today.slice(0, 8) + '01';
+  var monthNames = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var monthly = profitReport_(state.transactions || [], monthStart, today);
+  var label = $('bal-profit-label');
+  if (label) label.textContent = 'أرباح شهر ' + monthNames[Number(today.slice(5, 7)) - 1];
+  var val = $('bal-profit');
+  if (val) val.textContent = displayMoney_(monthly.totalProfit);
+  var detail = $('bal-profit-detail');
+  if (detail) {
+    detail.textContent = isMaskedViewer() ? 'المبلغ مخفي عن حسابك'
+      : 'جنيه — مبيعات ' + formatMoney_(monthly.salesProfit) +
+        ' + خارجية ' + formatMoney_(monthly.externalProfit) +
+        (monthly.salesNoCost ? ' • من غير تكلفة ' + formatMoney_(monthly.salesNoCost) : '');
+  }
+  var from = $('profit-from'), to = $('profit-to'), box = $('profit-report');
+  if (!from || !to || !box) return;
+  if (!from.value) from.value = monthStart;
+  if (!to.value) to.value = today;
+  from.max = today; to.max = today;
+  var report = profitReport_(state.transactions || [], from.value, to.value);
+  function prow(name, value, strong, warn) {
+    return '<div class="summary-row"><span>' + esc(name) + '</span>' +
+      '<strong style="direction:ltr;' + (warn ? 'color:#b45309' : strong ? 'color:#15803d' : '') + '">' +
+      displayMoney_(value) + '</strong></div>';
+  }
+  box.innerHTML =
+    prow('قيمة المبيعات في الفترة (صافي بعد المرتجعات)', report.netSales) +
+    prow('تكلفة البضاعة المباعة', report.cost) +
+    prow('صافي ربح المبيعات', report.salesProfit, true) +
+    prow('ربح بضاعة خارجية', report.externalProfit) +
+    prow('إجمالي أرباح الفترة', report.totalProfit, true) +
+    (report.salesNoCost
+      ? prow('مبيعات من غير تكلفة مسجلة (ربحها مش محسوب)', report.salesNoCost, false, true)
+      : '');
+}
+
 function renderSummary() {
   populateSummaryMonths_();
   var isMonth = state.summaryTab === 'month';
@@ -3206,6 +3291,7 @@ function render() {
   var hasOpening = state.transactions.some(function (t) { return t.kind === 'opening'; });
   $('opening-empty').classList.toggle('hidden', hasOpening || !isAdmin());
 
+  renderProfit_();
   renderSummary();
   renderTransactions();
   renderUsers();
@@ -5282,6 +5368,8 @@ document.addEventListener('DOMContentLoaded', function () {
     setSummaryDate_(todayStr());
   });
   $('summary-month').addEventListener('change', renderSummary);
+  $('profit-from').addEventListener('change', renderProfit_);
+  $('profit-to').addEventListener('change', renderProfit_);
   $('summary-tab-today').addEventListener('click', function () {
     state.summaryTab = 'today';
     renderSummary();
