@@ -26,6 +26,7 @@
   .kind-external_profit{--kind-bg:#fff3d1;--kind-border:#f0c24b;--kind-accent:#d97706;--kind-title:#7c4a03;--kind-small:#8a6a2f}
   .kind-collect{--kind-bg:#e5efff;--kind-border:#93b8f5;--kind-accent:#2563eb;--kind-title:#1e3a8a;--kind-small:#47649e}
   .kind-stock_in{--kind-bg:#f0e8ff;--kind-border:#c4a7f5;--kind-accent:#7c3aed;--kind-title:#4c1d95;--kind-small:#6b549e}
+  .kind-obligation{--kind-bg:#fff7ed;--kind-border:#fdba74;--kind-accent:#ea580c;--kind-title:#7c2d12;--kind-small:#9a5a33}
   .kind-withdrawal{--kind-bg:#ffe7ee;--kind-border:#f3a3ba;--kind-accent:#e11d48;--kind-title:#881337;--kind-small:#9c4a63}
   .kind-deposit{--kind-bg:#dcf5f7;--kind-border:#7cccd6;--kind-accent:#0891b2;--kind-title:#164e63;--kind-small:#3d7285}
   .kind-opening{--kind-bg:#e9edf5;--kind-border:#a8b6cf;--kind-accent:#64748b;--kind-title:#334155;--kind-small:#5b6b82}
@@ -554,6 +555,7 @@
         <button class="action-btn kind-delivery_to_cash" type="button" data-open-kind="delivery_to_cash">تحويل تسليمات<small>نقدي / فيزا / إنستا باي / فودافون كاش</small></button>
         <button class="action-btn kind-stock_in" type="button" data-open-kind="stock_in">إضافة بضاعة<small>آجل أو مدفوعة</small></button>
         <button class="action-btn kind-withdrawal" type="button" data-open-kind="withdrawal">إخراج فلوس<small>سداد / سلفة / تسليمات</small></button>
+        <button class="action-btn kind-obligation" type="button" data-open-kind="obligation">الالتزامات<small>إيجار / مرتبات / مصاريف خارجية</small></button>
         <button class="action-btn kind-outside_receive" type="button" data-open-kind="outside_receive">استلام من بره<small>رجوع سلفة أو تسليمات — تسوية جزئية أو كلية</small></button>
         <button class="action-btn kind-deposit" type="button" data-open-kind="deposit">إضافة فلوس من برّه<small>رأس مال نقدي</small></button>
         <button class="action-btn kind-opening" type="button" data-open-kind="opening">الرصيد الافتتاحي<small>تعديل بداية الحساب</small></button>
@@ -670,6 +672,7 @@
             <option value="pending_goods">بضاعة لسه ما وصلتش</option>
             <option value="pending_receive">استلام من التاجر</option>
             <option value="withdrawal">إخراج فلوس</option>
+            <option value="obligation">الالتزامات</option>
             <option value="outside_receive">استلام من بره</option>
             <option value="deposit">إضافة فلوس من برّه</option>
             <option value="external_profit">ربح بضاعة خارجية</option>
@@ -801,7 +804,7 @@ function walletLabelWithPhone_(label) {
 
 var KIND_LABELS = {
   opening: 'رصيد افتتاحي', sale: 'بيع', stock_in: 'إضافة بضاعة',
-  collect: 'تحصيل وتحويل لنقدي', withdrawal: 'إخراج فلوس', deposit: 'إضافة فلوس من برّه',
+  collect: 'تحصيل وتحويل لنقدي', withdrawal: 'إخراج فلوس', obligation: 'الالتزامات', deposit: 'إضافة فلوس من برّه',
   external_profit: 'ربح بضاعة خارجية',
   branch_transfer: 'تحويل بضاعة لفرع', branch_collect: 'استلام فلوس من فرع',
   supplier_return: 'مرتجع إلى مورد', supplier_settle: 'تسوية من مورد',
@@ -826,11 +829,13 @@ var WALLET_OPTIONS = [
 ];
 var BRANCH_OPTIONS = [['faisal', 'فرع فيصل'], ['heliopolis', 'فرع مصر الجديدة']];
 var WITHDRAWAL_CATEGORIES = ['سداد بضاعة', 'سلفة', 'تسليمات', 'مصروفات', 'سحب شخصي', 'أخرى'];
+var OBLIGATION_CATEGORIES = ['إيجار', 'مرتبات', 'مصاريف خارجية'];
 var SUPPLIER_RETURN_TYPES = ['استبدال', 'استرجاع فلوس', 'خصم من حساب', 'أخرى'];
 var SALES_RETURN_REASONS = ['عيب في البضاعة', 'تغيير رأي', 'مقاس أو لون', 'أخرى'];
 
 // LOGIC_START — منطق نقي بيتم اختباره محلياً بنفس الصيغة في الواجهة والباك إند.
 // حدود المبالغ والبنود (نفس حدود الباك إند؛ الباك إند هو الحاسم).
+var OBLIGATION_CATEGORIES = ['إيجار', 'مرتبات', 'مصاريف خارجية'];
 var MAX_AMOUNT_ = 100000000;
 var MAX_QTY_ = 1000000;
 var MAX_UNIT_PRICE_ = 10000000;
@@ -1024,6 +1029,10 @@ function computeBalances_(transactions) {
         outsideWith.lastType = tx.category;
         outsideWith.lastDate = tx.date || outsideWith.lastDate;
       }
+    } else if (tx.kind === 'obligation') {
+      // التزام (إيجار/مرتبات/مصاريف خارجية): يتخصم من المحفظة
+      // المختارة، فالنقدي/المحفظة ورأس المال يقلّوا بقيمته.
+      b[walletKey_(tx.source)] -= amount;
     } else if (tx.kind === 'deposit') {
       b[walletKey_(tx.source)] += amount;
     } else if (tx.kind === 'external_profit') {
@@ -1171,7 +1180,7 @@ function validateAgainstBalances_(tx, balances) {
         ' اللي لسه ما اتحصلش (' + formatMoney_(balances[collectFrom]) + ' جنيه).');
     }
   }
-  if (tx.kind === 'withdrawal') {
+  if (tx.kind === 'withdrawal' || tx.kind === 'obligation') {
     var withdrawFrom = walletKey_(tx.source);
     if (amount > balances[withdrawFrom] + 0.005) {
       throw new Error('المبلغ أكبر من ' + walletBalancePhrase_(withdrawFrom) +
@@ -1656,6 +1665,8 @@ function productSalesTotals_(transactions) {
 function profitReport_(transactions, fromDate, toDate) {
   var sales = 0, returns = 0, cost = 0, returnCost = 0;
   var externalProfit = 0, salesNoCost = 0, returnsNoCost = 0;
+  var obligations = 0, obligationsByCategory = {};
+  OBLIGATION_CATEGORIES.forEach(function (c) { obligationsByCategory[c] = 0; });
   (transactions || []).forEach(function (tx) {
     var date = String(tx.date || '');
     if (fromDate && date < fromDate) return;
@@ -1671,6 +1682,10 @@ function profitReport_(transactions, fromDate, toDate) {
       if (!hasCost) returnsNoCost += amount;
     } else if (tx.kind === 'external_profit') {
       externalProfit += amount;
+    } else if (tx.kind === 'obligation') {
+      obligations += amount;
+      if (!(tx.category in obligationsByCategory)) obligationsByCategory[tx.category] = 0;
+      obligationsByCategory[tx.category] += amount;
     }
   });
   var netSales = sales - returns;
@@ -1682,6 +1697,9 @@ function profitReport_(transactions, fromDate, toDate) {
     cost: r(netCost), salesProfit: r(salesProfit),
     externalProfit: r(externalProfit),
     totalProfit: r(salesProfit + externalProfit),
+    obligations: r(obligations),
+    obligationsByCategory: obligationsByCategory,
+    netProfit: r(salesProfit + externalProfit - obligations),
     salesNoCost: r(salesNoCost - returnsNoCost)
   };
 }
@@ -2462,6 +2480,7 @@ function summarizePeriod_(transactions, startDate, endDate) {
     pendingGoods: 0, pendingGoodsCashPaid: 0, pendingReceived: 0,
     pendingReceivedGoods: 0, pendingReceivedCash: 0, pendingReceivedRefund: 0,
     withdrawalsTotal: 0, withdrawalsCash: 0, withdrawalsByCategory: {},
+    obligationsTotal: 0, obligationsCash: 0, obligationsByCategory: {},
     outsideOut: 0, outsideOutLoan: 0, outsideOutDelivery: 0,
     outsideReceived: 0, outsideReceivedCash: 0, outsideReceivedVisa: 0,
     outsideReceivedInstapay: 0, outsideReceivedVodafone: 0,
@@ -2469,6 +2488,7 @@ function summarizePeriod_(transactions, startDate, endDate) {
     avgDailySales: 0, netDrawer: 0, closing: null
   };
   WITHDRAWAL_CATEGORIES.forEach(function (c) { s.withdrawalsByCategory[c] = 0; });
+  OBLIGATION_CATEGORIES.forEach(function (c) { s.obligationsByCategory[c] = 0; });
   (transactions || []).forEach(function (tx) {
     var date = String(tx.date || '');
     if (date < startDate || date > endDate) return;
@@ -2606,6 +2626,11 @@ function summarizePeriod_(transactions, startDate, endDate) {
         if (tx.category === 'سلفة') s.outsideOutLoan += amount;
         else s.outsideOutDelivery += amount;
       }
+    } else if (tx.kind === 'obligation') {
+      s.obligationsTotal += amount;
+      if (walletKey_(tx.source) === 'cash') s.obligationsCash += amount;
+      if (!(tx.category in s.obligationsByCategory)) s.obligationsByCategory[tx.category] = 0;
+      s.obligationsByCategory[tx.category] += amount;
     } else if (tx.kind === 'inventory_adjustment') {
       // تسوية جرد: تظهر لوحدها وما تدخلش مبيعات/ربح/درج.
       s.inventoryAdjustment += amount;
@@ -2625,7 +2650,7 @@ function summarizePeriod_(transactions, startDate, endDate) {
     s.collectedNet + s.branchCollectedCash + s.supplierSettlementsCash +
     s.deliveriesConvertedCash + s.pendingReceivedCash - s.pendingGoodsCashPaid +
     s.outsideReceivedCash +
-    s.depositsCash - s.withdrawalsCash - s.stockInCashDrawer -
+    s.depositsCash - s.withdrawalsCash - s.obligationsCash - s.stockInCashDrawer -
     s.branchReceivedPaidCash - s.branchPaidCash;
   Object.keys(s.dailySales).sort().forEach(function (d) {
     if (s.dailySales[d] > 0) s.salesDays += 1;
@@ -2724,7 +2749,7 @@ function summaryPresenceDetail_(cur, kind) {
     } else if (kind === 'branch_transfer' || kind === 'branch_collect' ||
         kind === 'branch_pay') {
       label = BRANCH_LABELS[tx.branch] || tx.branch || '';
-    } else if (kind === 'withdrawal') {
+    } else if (kind === 'withdrawal' || kind === 'obligation') {
       label = tx.category || '';
     } else if (kind === 'deposit' || kind === 'external_profit' ||
         kind === 'stock_in') {
@@ -2770,12 +2795,12 @@ function renderProfit_() {
   var label = $('bal-profit-label');
   if (label) label.textContent = 'أرباح شهر ' + monthNames[Number(today.slice(5, 7)) - 1];
   var val = $('bal-profit');
-  if (val) val.textContent = displayMoney_(monthly.totalProfit);
+  if (val) val.textContent = displayMoney_(monthly.netProfit);
   var detail = $('bal-profit-detail');
   if (detail) {
     detail.textContent = isMaskedViewer() ? 'المبلغ مخفي عن حسابك'
-      : 'جنيه — مبيعات ' + formatMoney_(monthly.salesProfit) +
-        ' + خارجية ' + formatMoney_(monthly.externalProfit) +
+      : 'جنيه صافي بعد الالتزامات — أرباح ' + formatMoney_(monthly.totalProfit) +
+        ' − التزامات ' + formatMoney_(monthly.obligations) +
         (monthly.salesNoCost ? ' • من غير تكلفة ' + formatMoney_(monthly.salesNoCost) : '');
   }
   var from = $('profit-from'), to = $('profit-to'), box = $('profit-report');
@@ -2795,6 +2820,11 @@ function renderProfit_() {
     prow('صافي ربح المبيعات', report.salesProfit, true) +
     prow('ربح بضاعة خارجية', report.externalProfit) +
     prow('إجمالي أرباح الفترة', report.totalProfit, true) +
+    OBLIGATION_CATEGORIES.map(function (c) {
+      return prow('التزامات: ' + c, -(report.obligationsByCategory[c] || 0));
+    }).join('') +
+    prow('إجمالي الالتزامات', -report.obligations) +
+    prow('صافي الربح بعد الالتزامات', report.netProfit, true) +
     (report.salesNoCost
       ? prow('مبيعات من غير تكلفة مسجلة (ربحها مش محسوب)', report.salesNoCost, false, true)
       : '');
@@ -2843,6 +2873,12 @@ function renderSummary() {
     })
     .join(' • ');
   if (isMaskedViewer()) withdrawalDetail = summaryPresenceDetail_(cur, 'withdrawal');
+  var obligationDetail = OBLIGATION_CATEGORIES
+    .filter(function (c) { return (s.obligationsByCategory[c] || 0) > 0; })
+    .map(function (c) {
+      return isMaskedViewer() ? c : c + ' ' + formatMoney_(s.obligationsByCategory[c]);
+    }).join(' • ');
+  if (isMaskedViewer()) obligationDetail = summaryPresenceDetail_(cur, 'obligation');
   var html = '<p class="summary-date">' + esc(cur.dateLabel) + '</p>' +
     '<div class="summary-hero"><div class="label">قيمة مبيعات ' + periodWord +
     '</div><div class="value">' + displayMoney_(s.salesTotal) +
@@ -2978,6 +3014,7 @@ function renderSummary() {
           formatMoney_(s.deliveriesConvertedInstapay) + ' • فودافون كاش ' +
           formatMoney_(s.deliveriesConvertedVodafone), s.deliveriesToCash) +
     row('#e11d48', 'إخراج فلوس', withdrawalDetail, s.withdrawalsTotal) +
+    row('#ea580c', 'الالتزامات', obligationDetail, s.obligationsTotal) +
     row('#be123c', 'فلوس خرجت بره',
       isMaskedViewer() ? summaryPresenceDetail_(cur, 'withdrawal')
         : 'سلف ' + formatMoney_(s.outsideOutLoan) +
@@ -3541,6 +3578,9 @@ function txDetail(tx) {
         parts.push('الشخص: ' + (tx.party || tx.note || 'من غير اسم'));
       }
       parts.push('من ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
+    } else if (tx.kind === 'obligation') {
+      parts.push(tx.category || '');
+      parts.push('اتدفع من ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
     } else if (tx.kind === 'outside_receive') {
       parts.push('الشخص: ' + (tx.party || tx.note || 'من غير اسم'));
       parts.push('تسوية ' + (tx.category || ''));
@@ -3646,6 +3686,9 @@ function txDetail(tx) {
       parts.push('الشخص: ' + (tx.party || tx.note || 'من غير اسم'));
     }
     parts.push('من ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
+  } else if (tx.kind === 'obligation') {
+    parts.push(tx.category || '');
+    parts.push('اتدفع من ' + (SOURCE_LABELS[tx.source] || tx.source || ''));
   } else if (tx.kind === 'outside_receive') {
     parts.push('الشخص: ' + (tx.party || tx.note || 'من غير اسم'));
     parts.push('تسوية ' + (tx.category || ''));
@@ -4387,6 +4430,16 @@ function openTxForm(kind, existing) {
         'السلفة/التسليمات هتتحسب في رصيد «فلوسي بره» عند الشخص ده.') +
       datalistHtml_('outside-people-suggestions',
         outsidePeopleSuggestions_()) + '</div>';
+  } else if (kind === 'obligation') {
+    html += '<p class="notice" style="margin:0">الالتزام هيتخصم من المحفظة اللي تختارها، ' +
+      'وهينقص من أرباح الفترة عشان يظهر صافي الربح بعد الالتزامات.</p>';
+    html += fieldHtml('f-amount', 'المبلغ (جنيه)', 'number', tx.amount || '', NUM_ATTRS + ' required');
+    html += '<div class="grid two">' +
+      selectHtml('f-category', 'نوع الالتزام', OBLIGATION_CATEGORIES.map(function (c) {
+        return [c, c];
+      }), tx.category || 'إيجار') +
+      selectHtml('f-source', 'اتدفع منين؟', WALLET_OPTIONS, tx.source || 'cash') +
+      '</div>';
   } else if (kind === 'external_profit') {
     html += '<p class="notice" style="margin:0">الربح بس، البضاعة دي مش من رأس مال المحل. ' +
       'المبلغ هيزود المحفظة اللي تختارها، وقيمة بضاعة المحل مش هتتغير، ' +
@@ -4717,7 +4770,7 @@ function openTxForm(kind, existing) {
     : kind === 'external_profit' ? 'البضاعة / من مين؟ (ملاحظة اختيارية)'
     : kind === 'shop_delivery' || kind === 'delivery_to_cash' ? 'ملاحظات'
     : kind === 'pending_goods' ? 'ملاحظات (رقم الفاتورة)'
-    : kind === 'pending_receive' ? 'ملاحظات'
+    : kind === 'pending_receive' || kind === 'obligation' ? 'ملاحظات'
     : 'ملاحظة (اختياري)',
     'text', formNoteValue, 'maxlength="500"');
   $('tx-fields').innerHTML = html;
@@ -4845,6 +4898,9 @@ function readTxForm() {
     tx.category = val('f-category');
     tx.party = (tx.category === 'سلفة' || tx.category === 'تسليمات')
       ? val('f-party').trim().replace(/\s+/g, ' ') : '';
+  } else if (kind === 'obligation') {
+    tx.source = val('f-source') || 'cash';
+    tx.category = val('f-category');
   } else if (kind === 'outside_receive') {
     tx.party = val('f-party').trim().replace(/\s+/g, ' ');
     tx.category = val('f-category');
@@ -5265,6 +5321,7 @@ function summaryRows_(cur) {
     ['— تحويل تسليمات إنستا باي', s.deliveriesConvertedInstapay],
     ['— تحويل تسليمات فودافون كاش', s.deliveriesConvertedVodafone],
     ['إخراج فلوس', s.withdrawalsTotal],
+    ['الالتزامات', s.obligationsTotal],
     ['فلوس خرجت بره', s.outsideOut],
     ['— سلف خرجت بره', s.outsideOutLoan],
     ['— تسليمات خرجت بره', s.outsideOutDelivery],
@@ -5277,6 +5334,9 @@ function summaryRows_(cur) {
   ];
   WITHDRAWAL_CATEGORIES.forEach(function (c) {
     rows.push(['— ' + c, s.withdrawalsByCategory[c] || 0]);
+  });
+  OBLIGATION_CATEGORIES.forEach(function (c) {
+    rows.push(['— التزامات: ' + c, s.obligationsByCategory[c] || 0]);
   });
   if (cur.tab === 'month') {
     rows.push(['أحسن يوم مبيعات' + (s.bestDay ? ' (' + arabicDate_(s.bestDay) + ')' : ''),
