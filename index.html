@@ -1180,6 +1180,11 @@ function computeBalances_(transactions) {
       // لحد التحويل، فالتحويل بيدخل رأس المال زي ما كان نقدياً بالظبط.
       b.deliveriesTotal -= amount;
       b[walletKey_(tx.source)] += amount;
+      if ((tx.items || []).some(function (it) { return it && it.code; })) {
+        // تحويل مسجل بيعة بكود: التكلفة تخرج من قيمة البضاعة.
+        b.inventory -= tx.cost === null || tx.cost === undefined
+          ? amount : Number(tx.cost) || 0;
+      }
       var delivery = b.deliveries[tx.deliveryId];
       if (delivery) {
         delivery.converted += amount;
@@ -1565,8 +1570,9 @@ function computeProductStock_(products, transactions) {
       var sign = 0;
       if (tx.kind === 'stock_in' || tx.kind === 'branch_receive') {
         sign = 1; unit = Number(it.price) || 0;
-      } else if (tx.kind === 'sale' || tx.kind === 'sale_return') {
-        sign = tx.kind === 'sale' ? -1 : 1;
+      } else if (tx.kind === 'sale' || tx.kind === 'sale_return' ||
+          tx.kind === 'delivery_to_cash') {
+        sign = tx.kind === 'sale_return' ? 1 : -1;
         unit = it.costPrice === null || it.costPrice === undefined
           ? entry.avgCost : Number(it.costPrice) || 0;
       } else if (tx.kind === 'branch_transfer' ||
@@ -1667,7 +1673,7 @@ function productSalesTotals_(transactions) {
     var amount = Number(tx.amount) || 0;
     var cost = tx.cost === null || tx.cost === undefined
       ? amount : Number(tx.cost) || 0;
-    if (tx.kind === 'sale') {
+    if (tx.kind === 'sale' || tx.kind === 'delivery_to_cash') {
       sales += amount;
       profit += amount - cost;
     } else if (tx.kind === 'sale_return') {
@@ -1699,7 +1705,8 @@ function profitReport_(transactions, fromDate, toDate) {
     var amount = Number(tx.amount) || 0;
     var hasCost = !(tx.cost === null || tx.cost === undefined || tx.cost === '');
     var txCost = hasCost ? Number(tx.cost) || 0 : amount;
-    if (tx.kind === 'sale') {
+    if (tx.kind === 'sale' ||
+        (tx.kind === 'delivery_to_cash' && (tx.items || []).some(function (it) { return it && it.code; }))) {
       sales += amount; cost += txCost;
       if (!hasCost) salesNoCost += amount;
     } else if (tx.kind === 'sale_return') {
@@ -2529,7 +2536,7 @@ function summarizePeriod_(transactions, startDate, endDate) {
     var date = String(tx.date || '');
     if (date < startDate || date > endDate) return;
     var amount = Number(tx.amount) || 0;
-    if (tx.kind === 'sale') {
+    if (tx.kind === 'sale' || (tx.kind === 'delivery_to_cash' && (tx.items || []).some(function (it) { return it && it.code; }))) {
       s.salesTotal += amount;
       var saleCost = tx.cost === null || tx.cost === undefined || tx.cost === ''
         ? amount : Number(tx.cost) || 0;
@@ -4173,11 +4180,14 @@ function productRowHtml_(kind, item) {
 function productSectionHtml_(kind, tx) {
   var coded = codedItems_(tx || {});
   var rows = coded.length ? coded : [{}];
-  var title = kind === 'sale' ? 'البيع بكود المنتج (اختياري)'
+  var title = kind === 'delivery_to_cash' ? 'بيعة التسليمات بكود المنتج'
+    : kind === 'sale' ? 'البيع بكود المنتج (اختياري)'
     : kind === 'stock_in' ? 'إضافة بضاعة بكود المنتج (اختياري)'
     : 'مرتجع مبيعات بكود المنتج (اختياري)';
   var priceLabel = kind === 'stock_in' ? 'تكلفة الوحدة' : 'سعر بيع القطعة';
-  var hint = kind === 'sale'
+  var hint = kind === 'delivery_to_cash'
+    ? 'اكتب الكود والعدد وسعر بيع القطعة؛ البيعة هتتسجل بتاريخ يوم التحويل والتكلفة والربح هيتحسبوا من المنتج.'
+    : kind === 'sale'
     ? 'اكتب الكود والعدد وسعر بيع القطعة؛ التكلفة والربح هيتحسبوا من المنتج. سيب الكود فاضي لو البيعة من غير كود زي ما كانت.'
     : kind === 'stock_in'
       ? 'اكتب الكود والعدد وتكلفة الوحدة؛ العدد على الرف ومتوسط التكلفة هيتحدثوا. سيب الكود فاضي لو الإضافة من غير كود.'
@@ -4233,13 +4243,13 @@ function syncProductRows_() {
       { qty: 0, avgCost: product.cost };
     var avgCost = entry.avgCost === null || entry.avgCost === undefined
       ? product.cost : entry.avgCost;
-    if (kind === 'sale' || kind === 'sale_return') {
+    if (kind === 'sale' || kind === 'sale_return' || kind === 'delivery_to_cash') {
       totalCost += Math.round(qty * avgCost * 100) / 100;
     }
     info.textContent = product.name + ' • المتاح على الرف: ' +
       (Math.round(entry.qty * 1000) / 1000) +
       ' • متوسط التكلفة: ' + formatMoney_(avgCost) + ' جنيه' +
-      (kind === 'sale' && qty > entry.qty + 0.000001
+      ((kind === 'sale' || kind === 'delivery_to_cash') && qty > entry.qty + 0.000001
         ? ' • ⚠ العدد أكبر من المتاح وهيترفض الحفظ.'
         : '');
   });
@@ -4267,10 +4277,10 @@ function syncProductRows_() {
         formatMoney_(Math.round(total * 100) / 100) + ' جنيه.';
     } else {
       var profit = Math.round((total - totalCost) * 100) / 100;
-      box.textContent = (kind === 'sale' ? 'إجمالي البيع: ' : 'إجمالي المرتجع: ') +
+      box.textContent = (kind === 'sale' || kind === 'delivery_to_cash' ? 'إجمالي البيع: ' : 'إجمالي المرتجع: ') +
         formatMoney_(Math.round(total * 100) / 100) +
         ' جنيه • التكلفة: ' + formatMoney_(Math.round(totalCost * 100) / 100) +
-        ' جنيه • ' + (kind === 'sale' ? 'الربح: ' : 'الفرق: ') +
+        ' جنيه • ' + (kind === 'sale' || kind === 'delivery_to_cash' ? 'الربح: ' : 'الفرق: ') +
         formatMoney_(profit) + ' جنيه.';
     }
   }
@@ -4307,7 +4317,8 @@ function readProductRows_(kind) {
   var wrap = $('product-rows');
   if (!wrap) return [];
   var items = [];
-  var label = kind === 'sale' ? 'البيع'
+  var label = kind === 'delivery_to_cash' ? 'بيعة التسليمات'
+    : kind === 'sale' ? 'البيع'
     : kind === 'stock_in' ? 'إضافة البضاعة' : 'مرتجع المبيعات';
   wrap.querySelectorAll('.product-row-form').forEach(function (row) {
     var code = normalizeProductCode_(row.querySelector('.product-code').value);
@@ -4356,7 +4367,7 @@ function applyProductRows_(tx) {
     return sum + Math.round(it.qty * it.price * 100) / 100;
   }, 0) * 100) / 100;
   tx.item = items.map(function (it) { return it.name; }).join(' + ');
-  if (tx.kind === 'sale' || tx.kind === 'sale_return') {
+  if (tx.kind === 'sale' || tx.kind === 'sale_return' || tx.kind === 'delivery_to_cash') {
     var excludeId = $('tx-id') ? $('tx-id').value : '';
     var stock = computeProductStock_(state.products || [],
       (state.transactions || []).filter(function (t) {
@@ -4796,6 +4807,14 @@ function openTxForm(kind, existing) {
     html += selectHtml('f-delivery', 'التسليم اللي هيتحول',
       deliveryOptions.length ? deliveryOptions : [['', 'مفيش تسليمات لسه ما اتحولتش']],
       tx.deliveryId || (deliveryOptions[0] && deliveryOptions[0][0]) || '');
+    var deliverySaleMode = codedItems_(tx).length ? 'sale' : 'money';
+    html += selectHtml('f-delivery-mode', 'طريقة تسجيل التحويل', [
+      ['money', 'تحويل فلوس بس'],
+      ['sale', 'تسجيلها بيعة بكود المنتج']
+    ], deliverySaleMode);
+    html += '<div id="delivery-sale-wrap" class="' +
+      (deliverySaleMode === 'sale' ? '' : 'hidden') + '">' +
+      productSectionHtml_('delivery_to_cash', tx) + '</div>';
     html += fieldHtml('f-amount', 'مبلغ التحويل (جنيه)', 'number',
       tx.amount || '', NUM_ATTRS + ' required',
       'ينفع تحويل جزئي، مش لازم باقي التسليم كله مرة واحدة.');
@@ -4854,11 +4873,20 @@ function openTxForm(kind, existing) {
     };
   }
   if (kind === 'sale') syncSaleMode();
-  if (kind === 'delivery_to_cash') syncDeliveryPayMode_();
+  if (kind === 'delivery_to_cash') {
+    syncDeliveryPayMode_();
+    var modeSel = $('f-delivery-mode');
+    if (modeSel) modeSel.onchange = function () {
+      $('delivery-sale-wrap').classList.toggle('hidden', modeSel.value !== 'sale');
+      if (modeSel.value !== 'sale') {
+        var amt = $('f-amount'); if (amt) amt.readOnly = false;
+      } else syncProductRows_();
+    };
+  }
   if (kind === 'shop_delivery' || kind === 'pending_goods' ||
       kind === 'branch_receive') initItems_();
   if (kind === 'sale' || kind === 'stock_in' ||
-      kind === 'sale_return') initProductRows_();
+      kind === 'sale_return' || kind === 'delivery_to_cash') initProductRows_();
   var first = document.querySelector('.item-name') ||
     $('f-amount') || $('f-date');
   if (first) setTimeout(function () { first.focus(); }, 50);
@@ -4913,6 +4941,10 @@ function openSaleConfirm_(tx, id, warning) {
   if (tx.visaAmount) payments.push('فيزا ' + money(tx.visaAmount));
   if (tx.instapayAmount) payments.push('إنستا باي ' + money(tx.instapayAmount));
   if (tx.vodafoneAmount) payments.push('فودافون كاش ' + money(tx.vodafoneAmount));
+  if (!payments.length && tx.kind === 'delivery_to_cash') {
+    var payLabels = { cash: 'نقدي', visa: 'فيزا', instapay: 'إنستا باي', vodafone: 'فودافون كاش' };
+    payments.push((payLabels[tx.source] || 'نقدي') + ' ' + money(tx.amount));
+  }
   var html = '';
   if ((tx.items || []).length) {
     html += saleConfirmRow_('المنتجات', itemsDetail_(tx.items));
@@ -5040,10 +5072,20 @@ function readTxForm() {
   } else if (kind === 'delivery_to_cash') {
     tx.deliveryId = val('f-delivery');
     tx.source = val('f-source') || 'cash';
+    if (val('f-delivery-mode') === 'sale') {
+      if (!applyProductRows_(tx)) {
+        throw new Error('اكتب كود المنتج والعدد وسعر بيع القطعة عشان تتسجل بيعة.');
+      }
+      tx.category = 'بيعة بكود';
+    } else {
+      tx.items = []; tx.cost = null; tx.category = '';
+    }
     var linkedDelivery = state.transactions.filter(function (t) {
       return t.id === tx.deliveryId && t.kind === 'shop_delivery';
     })[0];
-    tx.item = linkedDelivery ? (linkedDelivery.item || '') : '';
+    if (!codedItems_(tx).length) {
+      tx.item = linkedDelivery ? (linkedDelivery.item || '') : '';
+    }
     tx.party = linkedDelivery ? (linkedDelivery.party || '') : '';
   }
   return tx;
