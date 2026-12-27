@@ -1179,7 +1179,14 @@ function computeBalances_(transactions) {
       // مصدر فاضي/قديم = نقدي (walletKey_)، والتسليم نفسه بره رأس المال
       // لحد التحويل، فالتحويل بيدخل رأس المال زي ما كان نقدياً بالظبط.
       b.deliveriesTotal -= amount;
-      b[walletKey_(tx.source)] += amount;
+      if (tx.source === 'split') {
+        b.cash += Number(tx.cashAmount) || 0;
+        b.visa += Number(tx.visaAmount) || 0;
+        b.instapay += Number(tx.instapayAmount) || 0;
+        b.vodafone += Number(tx.vodafoneAmount) || 0;
+      } else {
+        b[walletKey_(tx.source)] += amount;
+      }
       if ((tx.items || []).some(function (it) { return it && it.code; })) {
         // تحويل مسجل بيعة بكود: التكلفة تخرج من قيمة البضاعة.
         b.inventory -= tx.cost === null || tx.cost === undefined
@@ -2653,7 +2660,12 @@ function summarizePeriod_(transactions, startDate, endDate) {
       // التسليم نفسه ما بيظهرش في اليومية؛ التحويل بس هو اللي يسمع
       // في يومية يوم التحويل، متقسم حسب طريقة الدفع (قديم/فاضي = نقدي).
       s.deliveriesToCash += amount;
-      if (walletKey_(tx.source) === 'visa') s.deliveriesConvertedVisa += amount;
+      if (tx.source === 'split') {
+        s.deliveriesConvertedCash += Number(tx.cashAmount) || 0;
+        s.deliveriesConvertedVisa += Number(tx.visaAmount) || 0;
+        s.deliveriesConvertedInstapay += Number(tx.instapayAmount) || 0;
+        s.deliveriesConvertedVodafone += Number(tx.vodafoneAmount) || 0;
+      } else if (walletKey_(tx.source) === 'visa') s.deliveriesConvertedVisa += amount;
       else if (walletKey_(tx.source) === 'instapay') {
         s.deliveriesConvertedInstapay += amount;
       } else if (walletKey_(tx.source) === 'vodafone') {
@@ -4820,7 +4832,7 @@ function openTxForm(kind, existing) {
       'ينفع تحويل جزئي، مش لازم باقي التسليم كله مرة واحدة.');
     // طريقة الدفع بأزرار زي المعاينة: الافتراضي نقدي، والتعديل يفتح
     // على المحفوظة (قديم/فاضي/cash_drawer = نقدي).
-    var deliverySource = walletKey_(tx.source);
+    var deliverySource = tx.source === 'split' ? 'split' : walletKey_(tx.source);
     html += '<div class="field"><span style="display:block;font-weight:600;' +
       'font-size:14px;margin-bottom:5px">الدفع وصل إزاي؟</span>' +
       '<input id="f-source" type="hidden" value="' + deliverySource + '">' +
@@ -4830,7 +4842,15 @@ function openTxForm(kind, existing) {
       '<button type="button" data-delivery-source="instapay">إنستا باي<small>' +
       WALLET_PHONE + '</small></button>' +
       '<button type="button" data-delivery-source="vodafone">فودافون كاش<small>' +
-      WALLET_PHONE + '</small></button></div></div>';
+      WALLET_PHONE + '</small></button>' +
+      '<button type="button" data-delivery-source="split">متقسم</button></div></div>';
+    html += '<div id="delivery-split-fields" class="grid two ' +
+      (deliverySource === 'split' ? '' : 'hidden') + '">' +
+      fieldHtml('f-cash', 'الجزء النقدي', 'number', tx.cashAmount || '', NUM_ATTRS) +
+      fieldHtml('f-visa', 'جزء الفيزا', 'number', tx.visaAmount || '', NUM_ATTRS) +
+      fieldHtml('f-instapay', walletLabelWithPhone_('جزء إنستا باي'), 'number', tx.instapayAmount || '', NUM_ATTRS) +
+      fieldHtml('f-vodafone', walletLabelWithPhone_('جزء فودافون كاش'), 'number', tx.vodafoneAmount || '', NUM_ATTRS) +
+      '</div>';
     html += '<p class="notice" id="delivery-pay-note" style="margin:0"></p>';
   }
 
@@ -4920,8 +4940,12 @@ function syncDeliveryPayMode_() {
       syncDeliveryPayMode_();
     };
   });
+  var splitWrap = $('delivery-split-fields');
+  if (splitWrap) splitWrap.classList.toggle('hidden', sourceInput.value !== 'split');
   if (note) {
-    note.textContent = 'المبلغ هيخرج من تسليمات المحل ويدخل ' +
+    note.textContent = sourceInput.value === 'split'
+      ? 'اكتب كل جزء لوحده، ولازم مجموع الأجزاء يساوي مبلغ التحويل بالظبط.'
+      : 'المبلغ هيخرج من تسليمات المحل ويدخل ' +
       (labels[sourceInput.value] || 'النقدي') +
       '، ويدخل يومية يوم التحويل.' +
       (sourceInput.value === 'cash' ? '' : ' النقدي مش هيتغير.');
@@ -5072,6 +5096,10 @@ function readTxForm() {
   } else if (kind === 'delivery_to_cash') {
     tx.deliveryId = val('f-delivery');
     tx.source = val('f-source') || 'cash';
+    if (tx.source === 'split') {
+      tx.cashAmount = num('f-cash'); tx.visaAmount = num('f-visa');
+      tx.instapayAmount = num('f-instapay'); tx.vodafoneAmount = num('f-vodafone');
+    }
     if (val('f-delivery-mode') === 'sale') {
       if (!applyProductRows_(tx)) {
         throw new Error('اكتب كود المنتج والعدد وسعر بيع القطعة عشان تتسجل بيعة.');
@@ -5252,8 +5280,13 @@ function validateTxLocal(tx, excludeId) {
     }
   }
   if (tx.kind === 'delivery_to_cash') {
-    if (['cash', 'visa', 'instapay', 'vodafone'].indexOf(tx.source) < 0) {
-      throw new Error('اختار الدفع وصل إزاي: نقدي، فيزا، إنستا باي، ولا فودافون كاش.');
+    if (['cash', 'visa', 'instapay', 'vodafone', 'split'].indexOf(tx.source) < 0) {
+      throw new Error('اختار الدفع وصل إزاي: نقدي، فيزا، إنستا باي، فودافون كاش، ولا متقسم.');
+    }
+    if (tx.source === 'split' &&
+        Math.round(Math.abs(tx.cashAmount + tx.visaAmount + tx.instapayAmount +
+          tx.vodafoneAmount - tx.amount) * 100) > 1) {
+      throw new Error('أجزاء الدفع لازم يساووا مبلغ التحويل بالظبط.');
     }
     if (!tx.deliveryId) throw new Error('اختار التسليم اللي هيتحول.');
     if (!tx.item) throw new Error('اكتب بند التسليم اللي هيتحول.');
