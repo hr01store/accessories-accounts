@@ -207,6 +207,8 @@
   .balance.total{background:linear-gradient(135deg,#0f766e,#16a34a);border-color:#0f766e;color:#fff}
   .balance.profit{border-top-color:#15803d;background:#f0fdf4}
   .balance.profit .value{color:#15803d}
+  .balance.withdrawals{border-top-color:#ea580c;background:#fff7ed}
+  .balance.withdrawals .value{color:#ea580c}
   .balance .label{color:var(--muted);font-size:13px}
   .balance.total .label{color:#d7f0eb}
   .balance .value{font-size:clamp(20px,5.4vw,28px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -512,6 +514,7 @@
       <div class="balance outside"><div class="label">فلوسي بره</div><div class="value" id="bal-outside">0</div><div class="unit" id="bal-outside-detail">جنيه — سلف وتسليمات بره رأس المال</div></div>
       <div class="balance total"><div class="label">رأس المال</div><div class="value" id="bal-total">0</div><div class="unit">بضاعة + نقدي + محافظ + فروع + موردين + بضاعة ما وصلتش − للفروع عندي</div></div>
       <div class="balance profit"><div class="label" id="bal-profit-label">أرباح الشهر</div><div class="value" id="bal-profit">0</div><div class="unit" id="bal-profit-detail">جنيه — ربح شهري من واقع التكلفة</div></div>
+      <div class="balance withdrawals"><div class="label" id="bal-withdrawals-label">مسحوبات الشهر</div><div class="value" id="bal-withdrawals">0</div><div class="unit" id="bal-withdrawals-detail">جنيه — شخصية وأرباح</div></div>
     </section>
     <div id="inventory-warning" class="inventory-warning hidden" role="alert"></div>
 
@@ -2837,6 +2840,17 @@ function renderProfit_() {
         ' • مسحوبات ' + formatMoney_(monthly.totalWithdrawals) +
         ' • متبقي ' + formatMoney_(monthly.remainingProfit) +
         (monthly.salesNoCost ? ' • من غير تكلفة ' + formatMoney_(monthly.salesNoCost) : '');
+  }
+  var wLabel = $('bal-withdrawals-label');
+  if (wLabel) wLabel.textContent = 'مسحوبات شهر ' + monthNames[Number(today.slice(5, 7)) - 1];
+  var wVal = $('bal-withdrawals');
+  if (wVal) wVal.textContent = displayMoney_(monthly.totalWithdrawals);
+  var wDetail = $('bal-withdrawals-detail');
+  if (wDetail) {
+    wDetail.textContent = isMaskedViewer() ? 'المبلغ مخفي عن حسابك'
+      : 'جنيه — شخصية ' + formatMoney_(monthly.personalWithdrawals) +
+        ' • أرباح ' + formatMoney_(monthly.profitWithdrawals) +
+        ' • المتبقي من الأرباح ' + formatMoney_(monthly.remainingProfit);
   }
   var from = $('profit-from'), to = $('profit-to'), box = $('profit-report');
   if (!from || !to || !box) return;
