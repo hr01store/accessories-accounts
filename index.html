@@ -849,7 +849,7 @@ var WALLET_OPTIONS = [
   ['vodafone', walletLabelWithPhone_('فودافون كاش')]
 ];
 var BRANCH_OPTIONS = [['faisal', 'فرع فيصل'], ['heliopolis', 'فرع مصر الجديدة']];
-var WITHDRAWAL_CATEGORIES = ['سداد بضاعة', 'سلفة', 'تسليمات', 'مصروفات', 'سحب شخصي', 'أخرى'];
+var WITHDRAWAL_CATEGORIES = ['سداد بضاعة', 'سلفة', 'تسليمات', 'مصروفات', 'مسحوبات شخصية', 'مسحوبات أرباح', 'أخرى'];
 var OBLIGATION_CATEGORIES = ['إيجار', 'مرتبات', 'مصاريف خارجية'];
 var SUPPLIER_RETURN_TYPES = ['استبدال', 'استرجاع فلوس', 'خصم من حساب', 'أخرى'];
 var SALES_RETURN_REASONS = ['عيب في البضاعة', 'تغيير رأي', 'مقاس أو لون', 'أخرى'];
@@ -1687,6 +1687,7 @@ function profitReport_(transactions, fromDate, toDate) {
   var sales = 0, returns = 0, cost = 0, returnCost = 0;
   var externalProfit = 0, salesNoCost = 0, returnsNoCost = 0;
   var obligations = 0, obligationsByCategory = {};
+  var personalWithdrawals = 0, profitWithdrawals = 0;
   OBLIGATION_CATEGORIES.forEach(function (c) { obligationsByCategory[c] = 0; });
   (transactions || []).forEach(function (tx) {
     var date = String(tx.date || '');
@@ -1707,6 +1708,12 @@ function profitReport_(transactions, fromDate, toDate) {
       obligations += amount;
       if (!(tx.category in obligationsByCategory)) obligationsByCategory[tx.category] = 0;
       obligationsByCategory[tx.category] += amount;
+    } else if (tx.kind === 'withdrawal' &&
+        (tx.category === 'مسحوبات شخصية' || tx.category === 'سحب شخصي')) {
+      personalWithdrawals += amount;
+    } else if (tx.kind === 'withdrawal' &&
+        tx.category === 'مسحوبات أرباح') {
+      profitWithdrawals += amount;
     }
   });
   var netSales = sales - returns;
@@ -1721,6 +1728,11 @@ function profitReport_(transactions, fromDate, toDate) {
     obligations: r(obligations),
     obligationsByCategory: obligationsByCategory,
     netProfit: r(salesProfit + externalProfit - obligations),
+    personalWithdrawals: r(personalWithdrawals),
+    profitWithdrawals: r(profitWithdrawals),
+    totalWithdrawals: r(personalWithdrawals + profitWithdrawals),
+    remainingProfit: r(salesProfit + externalProfit - obligations -
+      personalWithdrawals - profitWithdrawals),
     salesNoCost: r(salesNoCost - returnsNoCost)
   };
 }
@@ -2822,6 +2834,8 @@ function renderProfit_() {
     detail.textContent = isMaskedViewer() ? 'المبلغ مخفي عن حسابك'
       : 'جنيه صافي بعد الالتزامات — أرباح ' + formatMoney_(monthly.totalProfit) +
         ' − التزامات ' + formatMoney_(monthly.obligations) +
+        ' • مسحوبات ' + formatMoney_(monthly.totalWithdrawals) +
+        ' • متبقي ' + formatMoney_(monthly.remainingProfit) +
         (monthly.salesNoCost ? ' • من غير تكلفة ' + formatMoney_(monthly.salesNoCost) : '');
   }
   var from = $('profit-from'), to = $('profit-to'), box = $('profit-report');
@@ -2846,6 +2860,9 @@ function renderProfit_() {
     }).join('') +
     prow('إجمالي الالتزامات', -report.obligations) +
     prow('صافي الربح بعد الالتزامات', report.netProfit, true) +
+    prow('مسحوبات شخصية', -report.personalWithdrawals) +
+    prow('مسحوبات أرباح', -report.profitWithdrawals) +
+    prow('المتبقي من الأرباح بعد المسحوبات', report.remainingProfit, true) +
     (report.salesNoCost
       ? prow('مبيعات من غير تكلفة مسجلة (ربحها مش محسوب)', report.salesNoCost, false, true)
       : '');
@@ -4448,7 +4465,7 @@ function openTxForm(kind, existing) {
       fieldHtml('f-party', 'اسم الشخص اللي الفلوس رايحة له', 'text',
         outsidePartyValue,
         'list="outside-people-suggestions" maxlength="120" autocomplete="off"',
-        'السلفة/التسليمات هتتحسب في رصيد «فلوسي بره» عند الشخص ده.') +
+        'سلفة/تسليمات هتتحسب في «فلوسي بره». مسحوبات شخصية/أرباح الاسم للتوثيق بس ومش هترجع.') +
       datalistHtml_('outside-people-suggestions',
         outsidePeopleSuggestions_()) + '</div>';
   } else if (kind === 'obligation') {
@@ -4803,7 +4820,8 @@ function openTxForm(kind, existing) {
       var cat = $('f-category');
       if (wrap && cat) {
         wrap.classList.toggle('hidden',
-          cat.value !== 'سلفة' && cat.value !== 'تسليمات');
+          ['سلفة', 'تسليمات', 'مسحوبات شخصية', 'مسحوبات أرباح']
+            .indexOf(cat.value) < 0);
       }
     };
     syncOutsideParty();
@@ -4958,7 +4976,8 @@ function readTxForm() {
   } else if (kind === 'withdrawal') {
     tx.source = val('f-source');
     tx.category = val('f-category');
-    tx.party = (tx.category === 'سلفة' || tx.category === 'تسليمات')
+    tx.party = (['سلفة', 'تسليمات', 'مسحوبات شخصية', 'مسحوبات أرباح']
+      .indexOf(tx.category) >= 0)
       ? val('f-party').trim().replace(/\s+/g, ' ') : '';
   } else if (kind === 'obligation') {
     tx.source = val('f-source') || 'cash';
