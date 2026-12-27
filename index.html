@@ -349,6 +349,11 @@
   .filters{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
   @media(min-width:760px){.filters{grid-template-columns:1fr 1fr 1.4fr}}
   .login-box{max-width:430px;margin:7vh auto 0}
+  #sale-confirm-modal{z-index:60}
+  .sale-confirm-rows{display:grid;gap:8px;margin:12px 0}
+  .sale-confirm-row{display:flex;justify-content:space-between;gap:14px;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fbfcfd}
+  .sale-confirm-row .name{font-weight:700;color:var(--muted)}
+  .sale-confirm-row .value{font-weight:800;text-align:left;overflow-wrap:anywhere}
   .modal-backdrop{
     position:fixed;inset:0;background:rgba(16,24,40,.48);z-index:50;
     display:flex;align-items:flex-end;justify-content:center;padding:0;
@@ -786,6 +791,22 @@
         <button id="tx-cancel" class="btn secondary" type="button">إلغاء</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- نافذة تأكيد البيع قبل الحفظ -->
+<div id="sale-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sale-confirm-title">
+  <div class="modal kind-sale">
+    <div class="modal-head">
+      <h2 id="sale-confirm-title">تأكيد البيع</h2>
+      <button id="sale-confirm-close" class="icon-btn" type="button" aria-label="رجوع للتعديل">×</button>
+    </div>
+    <p class="muted" style="margin:0">راجع البيعة قبل ما تتسجل. لو لسه بتسجل، ارجع للتعديل ومش هيتحفظ حاجة.</p>
+    <div id="sale-confirm-body" class="sale-confirm-rows"></div>
+    <div class="row">
+      <button id="sale-confirm-ok" class="btn" type="button" style="flex:1">تأكيد البيع</button>
+      <button id="sale-confirm-back" class="btn secondary" type="button">رجوع للتعديل</button>
+    </div>
   </div>
 </div>
 
@@ -4847,6 +4868,47 @@ function syncDeliveryPayMode_() {
   }
 }
 
+var pendingSaleConfirm_ = null;
+function saleConfirmRow_(name, value) {
+  return '<div class="sale-confirm-row"><span class="name">' + esc(name) +
+    '</span><span class="value">' + esc(value) + '</span></div>';
+}
+function openSaleConfirm_(tx, id, warning) {
+  pendingSaleConfirm_ = { tx: tx, id: id || '' };
+  $('sale-confirm-title').textContent = id ? 'تأكيد تعديل البيع' : 'تأكيد البيع';
+  var payments = [];
+  if (tx.cashAmount) payments.push('نقدي ' + money(tx.cashAmount));
+  if (tx.visaAmount) payments.push('فيزا ' + money(tx.visaAmount));
+  if (tx.instapayAmount) payments.push('إنستا باي ' + money(tx.instapayAmount));
+  if (tx.vodafoneAmount) payments.push('فودافون كاش ' + money(tx.vodafoneAmount));
+  var html = '';
+  if ((tx.items || []).length) {
+    html += saleConfirmRow_('المنتجات', itemsDetail_(tx.items));
+  }
+  html += saleConfirmRow_('قيمة البيع', money(tx.amount));
+  html += saleConfirmRow_('الدفع', payments.join(' • ') || '—');
+  if (tx.cost !== null && tx.cost !== undefined && tx.cost !== '') {
+    html += saleConfirmRow_('التكلفة', money(tx.cost));
+    html += saleConfirmRow_('الربح', money(tx.amount - tx.cost));
+  } else {
+    html += saleConfirmRow_('التكلفة', 'مش مسجلة — الربح مش هيتحسب');
+  }
+  html += saleConfirmRow_('التاريخ', tx.date || '');
+  if (tx.note) html += saleConfirmRow_('ملاحظة', tx.note);
+  if (warning) {
+    html += '<div class="notice" style="margin:0">' + esc(warning) + '</div>';
+  }
+  $('sale-confirm-body').innerHTML = html;
+  $('sale-confirm-modal').classList.remove('hidden');
+  $('sale-confirm-back').focus();
+}
+function closeSaleConfirm_() {
+  pendingSaleConfirm_ = null;
+  $('sale-confirm-modal').classList.add('hidden');
+  var btn = $('tx-submit');
+  if (btn) btn.focus();
+}
+
 function closeTxForm() {
   if (state.txSaving) return; // ما يتقفلش الفورم أثناء الحفظ
   $('tx-modal').classList.add('hidden');
@@ -5528,29 +5590,15 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
-    if (!$('tx-modal').classList.contains('hidden')) closeTxForm();
+    if (!$('sale-confirm-modal').classList.contains('hidden')) closeSaleConfirm_();
+    else if (!$('tx-modal').classList.contains('hidden')) closeTxForm();
     else if (!$('install-help').classList.contains('hidden')) {
       $('install-help').classList.add('hidden');
     }
   });
 
-  $('tx-form').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    if (state.txSaving) return; // منع حفظ مكرر
-    showError('');
-    var id = $('tx-id').value;
-    var tx;
-    try {
-      tx = readTxForm();
-      validateTxLocal(tx, id || null);
-    } catch (err) {
-      var box = $('tx-error');
-      box.textContent = err.message;
-      box.classList.remove('hidden');
-      return;
-    }
-    var warning = largeAmountWarning_(tx, id || null);
-    if (warning && !window.confirm(warning)) return;
+  function saveTx_(tx, id) {
+    if (state.txSaving) return;
     state.txSaving = true;
     syncOperationLocks_();
     var btn = $('tx-submit');
@@ -5598,6 +5646,43 @@ document.addEventListener('DOMContentLoaded', function () {
       $('tx-cancel').disabled = false;
       $('tx-form').removeAttribute('aria-busy');
     });
+  }
+  $('sale-confirm-back').addEventListener('click', closeSaleConfirm_);
+  $('sale-confirm-close').addEventListener('click', closeSaleConfirm_);
+  $('sale-confirm-modal').addEventListener('click', function (ev) {
+    if (ev.target === $('sale-confirm-modal')) closeSaleConfirm_();
+  });
+  $('sale-confirm-ok').addEventListener('click', function () {
+    if (!pendingSaleConfirm_ || state.txSaving) return;
+    var pending = pendingSaleConfirm_;
+    pendingSaleConfirm_ = null;
+    $('sale-confirm-modal').classList.add('hidden');
+    saveTx_(pending.tx, pending.id);
+  });
+
+  $('tx-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (state.txSaving) return; // منع حفظ مكرر
+    showError('');
+    var id = $('tx-id').value;
+    var tx;
+    try {
+      tx = readTxForm();
+      validateTxLocal(tx, id || null);
+    } catch (err) {
+      var box = $('tx-error');
+      box.textContent = err.message;
+      box.classList.remove('hidden');
+      return;
+    }
+    var warning = largeAmountWarning_(tx, id || null);
+    if (tx.kind === 'sale') {
+      // البيع ما يتسجلش من أول حفظ/Enter؛ لازم تأكيد صريح من النافذة.
+      openSaleConfirm_(tx, id, warning);
+      return;
+    }
+    if (warning && !window.confirm(warning)) return;
+    saveTx_(tx, id);
   });
 
   $('login-form').addEventListener('submit', function (ev) {
