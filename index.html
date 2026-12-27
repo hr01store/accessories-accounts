@@ -2524,6 +2524,7 @@ function summarizePeriod_(transactions, startDate, endDate) {
     supplierReturns: 0, supplierSettlements: 0, deliveriesToCash: 0,
     deliveriesConvertedCash: 0, deliveriesConvertedVisa: 0,
     deliveriesConvertedInstapay: 0, deliveriesConvertedVodafone: 0,
+    codedDeliveryCash: 0,
     supplierSettlementsCash: 0, supplierSettlementsGoods: 0,
     supplierSettlementsVisa: 0, supplierSettlementsInstapay: 0,
     supplierSettlementsVodafone: 0,
@@ -2552,10 +2553,32 @@ function summarizePeriod_(transactions, startDate, endDate) {
         s.codedSalesTotal += amount;
         s.codedSalesProfit += amount - saleCost;
       }
-      s.salesCash += Number(tx.cashAmount) || 0;
-      s.salesVisa += Number(tx.visaAmount) || 0;
-      s.salesInstapay += Number(tx.instapayAmount) || 0;
-      s.salesVodafone += Number(tx.vodafoneAmount) || 0;
+      if (tx.kind === 'delivery_to_cash' && tx.source !== 'split') {
+        // فاتورة تسليمات بطريقة دفع واحدة: المبلغ كله في محفظتها،
+        // لأن أجزاء الدفع بتتخزن صفر في الحالة دي.
+        if (walletKey_(tx.source) === 'visa') s.salesVisa += amount;
+        else if (walletKey_(tx.source) === 'instapay') s.salesInstapay += amount;
+        else if (walletKey_(tx.source) === 'vodafone') s.salesVodafone += amount;
+        else s.salesCash += amount;
+      } else {
+        s.salesCash += Number(tx.cashAmount) || 0;
+        s.salesVisa += Number(tx.visaAmount) || 0;
+        s.salesInstapay += Number(tx.instapayAmount) || 0;
+        s.salesVodafone += Number(tx.vodafoneAmount) || 0;
+      }
+      if (tx.kind === 'delivery_to_cash') {
+        s.deliveriesToCash += amount;
+        if (tx.source === 'split') {
+          s.deliveriesConvertedCash += Number(tx.cashAmount) || 0;
+          s.deliveriesConvertedVisa += Number(tx.visaAmount) || 0;
+          s.deliveriesConvertedInstapay += Number(tx.instapayAmount) || 0;
+          s.deliveriesConvertedVodafone += Number(tx.vodafoneAmount) || 0;
+          s.codedDeliveryCash += Number(tx.cashAmount) || 0;
+        } else if (walletKey_(tx.source) === 'visa') s.deliveriesConvertedVisa += amount;
+        else if (walletKey_(tx.source) === 'instapay') s.deliveriesConvertedInstapay += amount;
+        else if (walletKey_(tx.source) === 'vodafone') s.deliveriesConvertedVodafone += amount;
+        else { s.deliveriesConvertedCash += amount; s.codedDeliveryCash += amount; }
+      }
       s.dailySales[date] = (s.dailySales[date] || 0) + amount;
     } else if (tx.kind === 'collect') {
       var fee = Number(tx.fee) || 0;
@@ -2703,7 +2726,7 @@ function summarizePeriod_(transactions, startDate, endDate) {
   s.netSales = s.salesTotal - s.salesReturns;
   s.netDrawer = s.salesCash - s.salesReturnsCash + s.externalProfitCash +
     s.collectedNet + s.branchCollectedCash + s.supplierSettlementsCash +
-    s.deliveriesConvertedCash + s.pendingReceivedCash - s.pendingGoodsCashPaid +
+    s.deliveriesConvertedCash - s.codedDeliveryCash + s.pendingReceivedCash - s.pendingGoodsCashPaid +
     s.outsideReceivedCash +
     s.depositsCash - s.withdrawalsCash - s.obligationsCash - s.stockInCashDrawer -
     s.branchReceivedPaidCash - s.branchPaidCash;
@@ -2956,10 +2979,10 @@ function renderSummary() {
     '</div><div class="unit">' + (isMaskedViewer() ? 'المبلغ مخفي' : 'جنيه') +
     '</div></div>' +
     '<div class="summary-wallets">' +
-    walletCard('cash', 'نقدي', s.salesCash, false) +
-    walletCard('visa', 'فيزا', s.salesVisa, false) +
-    walletCard('instapay', 'إنستا باي', s.salesInstapay, true) +
-    walletCard('vodafone', 'فودافون كاش', s.salesVodafone, true) +
+    walletCard('cash', 'مبيعات نقدي', s.salesCash, false) +
+    walletCard('visa', 'مبيعات فيزا', s.salesVisa, false) +
+    walletCard('instapay', 'مبيعات إنستا باي', s.salesInstapay, true) +
+    walletCard('vodafone', 'مبيعات فودافون كاش', s.salesVodafone, true) +
     '</div>';
   if (isMonth) {
     var maxDaily = Math.max.apply(null, [0].concat(
