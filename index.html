@@ -323,6 +323,16 @@
   .summary-close-card{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
   .summary-close-card .label{color:var(--muted);font-weight:700;font-size:13.5px}
   .summary-close-card .value{font-weight:800;font-size:20px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+  .report-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+  .report-chips button{border:1.5px solid #0284c7;background:#f8fafc;color:#344054;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer}
+  .report-chips button.active{background:#0284c7;color:#fff}
+  .report-block{border:1px solid #fdba74;background:#fff7ed;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+  .report-block h3{margin:0 0 4px;color:#9a3412}
+  .report-total{font-weight:800;margin-bottom:8px}
+  .report-table-wrap{overflow-x:auto}
+  .report-table{width:100%;border-collapse:collapse;font-size:14px}
+  .report-table th,.report-table td{padding:8px 6px;border-bottom:1px solid #fed7aa;text-align:right;vertical-align:top}
+  .report-table td.amount{font-weight:800;direction:ltr;text-align:right;white-space:nowrap}
   .summary-chart{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px;background:#fff}
   .summary-chart h3{margin:0 0 4px}
   .summary-bars{display:flex;align-items:flex-end;gap:3px;height:110px;direction:ltr;margin-top:10px}
@@ -608,6 +618,33 @@
         <button id="open-change-password" class="btn secondary" type="button">تغيير الباسورد</button>
       </div>
       <p class="hint" id="export-hint">ملف CSV بيفتح في Excel. على الموبايل: من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» عشان يبقى زي تطبيق.</p>
+    </section>
+
+    <section class="card" id="reports-card">
+      <h2>📊 التقارير</h2>
+      <div class="grid two">
+        <label class="field"><span>من تاريخ</span><input id="reports-from" type="date"></label>
+        <label class="field"><span>إلى تاريخ</span><input id="reports-to" type="date"></label>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">اختار تقرير واحد أو أكتر، وكل تقرير هيظهر لوحده بإجماليه وتفاصيل حركاته.</p>
+      <div class="report-chips" id="report-chips">
+        <button type="button" data-report="sales">المبيعات</button>
+        <button type="button" data-report="personal_withdrawals">مسحوبات شخصية</button>
+        <button type="button" data-report="profit_withdrawals">مسحوبات أرباح</button>
+        <button type="button" data-report="obligations">الالتزامات</button>
+        <button type="button" data-report="deliveries">التسليمات</button>
+        <button type="button" data-report="outside">فلوسي بره</button>
+        <button type="button" data-report="stock">إضافة بضاعة</button>
+        <button type="button" data-report="returns">المرتجعات</button>
+        <button type="button" data-report="branches">الفروع</button>
+        <button type="button" data-report="suppliers">الموردين</button>
+        <button type="button" data-report="profits">الأرباح</button>
+      </div>
+      <div id="reports-body"></div>
+      <div class="row">
+        <button id="print-reports-btn" class="btn secondary" type="button">طباعة التقارير المختارة</button>
+        <button id="export-reports-btn" class="btn secondary" type="button">تصدير التقارير المختارة CSV</button>
+      </div>
     </section>
 
     <section id="users-card" class="card hidden">
@@ -1797,6 +1834,7 @@ var state = {
   productBusy: false,
   summaryTab: 'today', // today | month
   summaryDate: '', // فاضي = النهاردة؛ أو تاريخ يوم معين للبحث في الملخص
+  reportsSelected: ['personal_withdrawals', 'profit_withdrawals'],
   saleMode: 'cash', // cash | visa | instapay | vodafone | split
   cacheUpdatedAt: 0,
   loadingPromise: null,
@@ -1906,7 +1944,7 @@ function clearAppDom_() {
     if (el) el.textContent = '0';
   });
   ['suppliers-list', 'pending-list', 'deliveries-list', 'summary-body',
-   'tx-list', 'users-list', 'audit-list', 'tx-fields', 'print-sheet',
+   'tx-list', 'users-list', 'audit-list', 'tx-fields', 'print-sheet', 'reports-body',
    'products-list', 'product-import-preview']
     .forEach(function (id) {
       var el = $(id);
@@ -2012,7 +2050,8 @@ function applyRoleUi() {
   if (productTools) productTools.classList.toggle('hidden', !isAdmin());
   var opening = $('opening-empty');
   if (opening && !isAdmin()) opening.classList.add('hidden');
-  ['print-btn', 'export-summary-btn', 'export-btn', 'export-all-btn', 'export-hint'].forEach(function (id) {
+  ['print-btn', 'export-summary-btn', 'export-btn', 'export-all-btn', 'export-hint',
+   'print-reports-btn', 'export-reports-btn'].forEach(function (id) {
     var el = $(id);
     if (el) el.classList.toggle('hidden', isMaskedViewer());
   });
@@ -2924,6 +2963,182 @@ function renderProfit_() {
       : '');
 }
 
+var REPORT_DEFS_ = [
+  { id: 'sales', label: 'المبيعات', match: function (tx) {
+      return tx.kind === 'sale' || (tx.kind === 'delivery_to_cash' &&
+        (tx.items || []).some(function (it) { return it && it.code; })); } },
+  { id: 'personal_withdrawals', label: 'مسحوبات شخصية', match: function (tx) {
+      return tx.kind === 'withdrawal' &&
+        (tx.category === 'مسحوبات شخصية' || tx.category === 'سحب شخصي'); } },
+  { id: 'profit_withdrawals', label: 'مسحوبات أرباح', match: function (tx) {
+      return tx.kind === 'withdrawal' && tx.category === 'مسحوبات أرباح'; } },
+  { id: 'obligations', label: 'الالتزامات', match: function (tx) {
+      return tx.kind === 'obligation'; } },
+  { id: 'deliveries', label: 'التسليمات', match: function (tx) {
+      return tx.kind === 'shop_delivery' || tx.kind === 'delivery_to_cash'; } },
+  { id: 'outside', label: 'فلوسي بره', match: function (tx) {
+      return (tx.kind === 'withdrawal' &&
+        (tx.category === 'سلفة' || tx.category === 'تسليمات')) ||
+        tx.kind === 'outside_receive'; } },
+  { id: 'stock', label: 'إضافة بضاعة', match: function (tx) {
+      return tx.kind === 'stock_in' || tx.kind === 'pending_goods' ||
+        tx.kind === 'pending_receive'; } },
+  { id: 'returns', label: 'المرتجعات', match: function (tx) {
+      return tx.kind === 'sale_return' || tx.kind === 'supplier_return'; } },
+  { id: 'branches', label: 'الفروع', match: function (tx) {
+      return ['branch_transfer', 'branch_collect', 'branch_receive', 'branch_pay']
+        .indexOf(tx.kind) >= 0; } },
+  { id: 'suppliers', label: 'الموردين', match: function (tx) {
+      return tx.kind === 'supplier_return' || tx.kind === 'supplier_settle'; } },
+  { id: 'profits', label: 'الأرباح', match: function () { return false; } }
+];
+function selectedReports_() {
+  var from = $('reports-from'), to = $('reports-to');
+  var today = todayStr();
+  if (from && !from.value) from.value = today.slice(0, 8) + '01';
+  if (to && !to.value) to.value = today;
+  if (from) from.max = today;
+  if (to) to.max = today;
+  var start = from && from.value ? from.value : today.slice(0, 8) + '01';
+  var end = to && to.value ? to.value : today;
+  if (start > end) { var swap = start; start = end; end = swap; }
+  return REPORT_DEFS_.filter(function (def) {
+    return state.reportsSelected.indexOf(def.id) >= 0;
+  }).map(function (def) {
+    if (def.id === 'profits') {
+      var report = profitReport_(state.transactions || [], start, end);
+      return { def: def, start: start, end: end, total: report.netProfit,
+        rows: [
+          { label: 'قيمة المبيعات صافي بعد المرتجعات', amount: report.netSales },
+          { label: 'تكلفة البضاعة المباعة', amount: report.cost },
+          { label: 'صافي ربح المبيعات', amount: report.salesProfit },
+          { label: 'ربح بضاعة خارجية', amount: report.externalProfit },
+          { label: 'إجمالي أرباح الفترة', amount: report.totalProfit },
+          { label: 'الالتزامات', amount: -report.obligations },
+          { label: 'صافي الربح بعد الالتزامات', amount: report.netProfit },
+          { label: 'مسحوبات شخصية', amount: -report.personalWithdrawals },
+          { label: 'مسحوبات أرباح', amount: -report.profitWithdrawals },
+          { label: 'المتبقي من الأرباح بعد المسحوبات', amount: report.remainingProfit }
+        ] };
+    }
+    var txs = (state.transactions || []).filter(function (tx) {
+      return String(tx.date || '') >= start && String(tx.date || '') <= end &&
+        def.match(tx);
+    }).sort(function (a, b) {
+      return String(a.date).localeCompare(String(b.date));
+    });
+    return { def: def, start: start, end: end, txs: txs,
+      total: txs.reduce(function (sum, tx) {
+        return sum + (Number(tx.amount) || 0);
+      }, 0) };
+  });
+}
+function renderReports_() {
+  var body = $('reports-body');
+  if (!body) return;
+  document.querySelectorAll('#report-chips button').forEach(function (btn) {
+    btn.classList.toggle('active',
+      state.reportsSelected.indexOf(btn.getAttribute('data-report')) >= 0);
+  });
+  var reports = selectedReports_();
+  if (!reports.length) {
+    body.innerHTML = '<p class="notice">اختار تقرير واحد على الأقل من فوق.</p>';
+    return;
+  }
+  body.innerHTML = reports.map(function (report) {
+    var head = '<div class="report-block"><h3>' + esc(report.def.label) + '</h3>' +
+      '<div class="report-total">الإجمالي: ' + displayMoney_(report.total) +
+      (isMaskedViewer() ? '' : ' جنيه') + '</div>';
+    if (report.rows) {
+      return head + '<div class="report-table-wrap"><table class="report-table">' +
+        '<tr><th>البند</th><th>المبلغ</th></tr>' +
+        report.rows.map(function (row) {
+          return '<tr><td>' + esc(row.label) + '</td><td class="amount">' +
+            displayMoney_(row.amount) + '</td></tr>';
+        }).join('') + '</table></div></div>';
+    }
+    if (!report.txs.length) {
+      return head + '<p class="muted">مفيش حركات في الفترة دي.</p></div>';
+    }
+    return head + '<div class="report-table-wrap"><table class="report-table">' +
+      '<tr><th>التاريخ</th><th>الحركة</th><th>التفاصيل</th><th>المبلغ</th></tr>' +
+      report.txs.map(function (tx) {
+        return '<tr><td>' + esc(tx.date || '') + '</td><td>' +
+          esc(KIND_LABELS[tx.kind] || tx.kind) +
+          (tx.category ? ' — ' + esc(tx.category) : '') + '</td><td>' +
+          esc(txDetail(tx)) + '</td><td class="amount">' +
+          displayMoney_(tx.amount) + '</td></tr>';
+      }).join('') + '</table></div></div>';
+  }).join('');
+}
+function printReports_() {
+  if (isMaskedViewer()) {
+    showError('الطباعة مقفولة لحساب المشاهدة من غير مبالغ.');
+    return;
+  }
+  var reports = selectedReports_();
+  if (!reports.length) { showError('اختار تقرير واحد على الأقل الأول.'); return; }
+  $('print-sheet').innerHTML =
+    '<h1>حسابات إكسسوار 01 STORE — التقارير</h1>' +
+    '<p class="verse">(إِنَّ اللَّهَ هُوَ الرَّزَّاقُ ذُو الْقُوَّةِ الْمَتِينُ)</p>' +
+    '<p>من ' + esc(reports[0].start) + ' إلى ' + esc(reports[0].end) + '</p>' +
+    reports.map(function (report) {
+      var rows = report.rows
+        ? report.rows.map(function (row) {
+            return '<tr><td>' + esc(row.label) + '</td><td>' +
+              formatMoney_(row.amount) + ' جنيه</td></tr>';
+          }).join('')
+        : report.txs.map(function (tx) {
+            return '<tr><td>' + esc(tx.date || '') + '</td><td>' +
+              esc(KIND_LABELS[tx.kind] || tx.kind) +
+              (tx.category ? ' — ' + esc(tx.category) : '') + '</td><td>' +
+              esc(txDetail(tx)) + '</td><td>' + formatMoney_(tx.amount) +
+              ' جنيه</td></tr>';
+          }).join('');
+      return '<h2>' + esc(report.def.label) + ' — الإجمالي ' +
+        formatMoney_(report.total) + ' جنيه</h2><table>' + rows + '</table>';
+    }).join('');
+  window.print();
+}
+function exportReportsCsv_() {
+  if (isMaskedViewer()) {
+    showError('التصدير مقفول لحساب المشاهدة من غير مبالغ.');
+    return;
+  }
+  var reports = selectedReports_();
+  if (!reports.length) { showError('اختار تقرير واحد على الأقل الأول.'); return; }
+  var lines = [['التقرير', 'التاريخ', 'الحركة', 'التفاصيل', 'المبلغ (جنيه)']
+    .map(csvCell_).join(',')];
+  reports.forEach(function (report) {
+    if (report.rows) {
+      report.rows.forEach(function (row) {
+        lines.push([report.def.label, '', row.label, '',
+          Math.round(row.amount * 100) / 100].map(csvCell_).join(','));
+      });
+    } else {
+      report.txs.forEach(function (tx) {
+        lines.push([report.def.label, tx.date || '',
+          (KIND_LABELS[tx.kind] || tx.kind) +
+            (tx.category ? ' — ' + tx.category : ''),
+          txDetail(tx), Math.round((Number(tx.amount) || 0) * 100) / 100]
+          .map(csvCell_).join(','));
+      });
+    }
+    lines.push([report.def.label, '', 'الإجمالي', '',
+      Math.round(report.total * 100) / 100].map(csvCell_).join(','));
+  });
+  var blob = new Blob(['\ufeff' + lines.join('\r\n')],
+    { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'حسابات إكسسوار 01 STORE - تقارير ' + reports[0].start +
+    ' إلى ' + reports[0].end + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+}
+
 function renderSummary() {
   populateSummaryMonths_();
   var isMonth = state.summaryTab === 'month';
@@ -3424,6 +3639,7 @@ function render() {
 
   renderProfit_();
   renderSummary();
+  renderReports_();
   renderTransactions();
   renderUsers();
   renderAudit_();
@@ -5621,6 +5837,19 @@ document.addEventListener('DOMContentLoaded', function () {
     setSummaryDate_(todayStr());
   });
   $('summary-month').addEventListener('change', renderSummary);
+  $('reports-from').addEventListener('change', renderReports_);
+  $('reports-to').addEventListener('change', renderReports_);
+  document.querySelectorAll('#report-chips button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-report');
+      var at = state.reportsSelected.indexOf(id);
+      if (at >= 0) state.reportsSelected.splice(at, 1);
+      else state.reportsSelected.push(id);
+      renderReports_();
+    });
+  });
+  $('print-reports-btn').addEventListener('click', printReports_);
+  $('export-reports-btn').addEventListener('click', exportReportsCsv_);
   $('profit-from').addEventListener('change', renderProfit_);
   $('profit-to').addEventListener('change', renderProfit_);
   $('summary-tab-today').addEventListener('click', function () {
